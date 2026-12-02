@@ -72,7 +72,6 @@ export class SocketController extends BaseSocketController<IMainScene> {
     this.eventBus.post(bossAttackDespawnEvent)
   }
 
-  // TODO: CV-717のマージ後にChurarenDamageMessageを受け取るよう修正
   private readonly bossAttackDamage = (msg: ChurarenDamageMessage): void => {
     const data = msg.data
     if (data.cause !== 'bossAttack') return

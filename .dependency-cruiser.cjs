@@ -131,7 +131,7 @@ module.exports = {
     doNotFollow: {
       path: 'node_modules',
     },
-    // src/game/** is dead legacy code (see CV-888 investigation). dist/** is build output
+    // src/game/** is unused legacy code. dist/** is build output
     // that would otherwise duplicate every rule violation already visible in its .ts source.
     exclude: '((?<=^|/)apps/frontend/src/game/|(?<=^|/)dist/)',
     tsPreCompilationDeps: true,

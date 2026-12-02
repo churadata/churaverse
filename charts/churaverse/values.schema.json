@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Churaverse chart values",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "fullnameOverride": { "type": "string" },
+    "imagePullSecrets": { "type": "array", "items": { "type": "object" } },
+    "podAnnotations": { "type": "object" },
+    "nodeSelector": { "type": "object" },
+    "tolerations": { "type": "array", "items": { "type": "object" } },
+    "frontend": { "$ref": "#/definitions/frontend" },
+    "backend": { "$ref": "#/definitions/backend" },
+    "backendLivekit": { "$ref": "#/definitions/backendLivekit" },
+    "nginx": { "$ref": "#/definitions/nginx" },
+    "externalSecrets": { "$ref": "#/definitions/externalSecrets" },
+    "ingress": { "$ref": "#/definitions/ingress" },
+    "livekitIngress": { "$ref": "#/definitions/livekitIngress" }
+  },
+  "required": ["frontend", "backend", "backendLivekit", "nginx", "externalSecrets", "ingress", "livekitIngress"],
+  "definitions": {
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "registry": { "type": "string" },
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": ["string", "number"] },
+        "digest": { "type": "string", "pattern": "^(|sha256:[a-fA-F0-9]{64})$" },
+        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+      },
+      "required": ["registry", "repository", "tag", "digest", "pullPolicy"]
+    },
+    "resources": { "type": "object" },
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 65535 } },
+      "required": ["port"]
+    },
+    "httpProbe": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "path": { "type": "string", "pattern": "^/" } },
+      "required": ["path"]
+    },
+    "recording": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "frontendOrigin": { "type": "string", "pattern": "^(|https?://[^/]+)$" },
+        "googleOAuthRedirectUri": { "type": "string", "pattern": "^(|https?://.+/auth/google/callback)$" },
+        "livekitUrl": { "type": "string", "pattern": "^(|https?://.+)$" },
+        "roomName": { "type": "string" },
+        "awsRegion": { "type": "string" },
+        "s3Bucket": { "type": "string" }
+      },
+      "required": [
+        "enabled",
+        "frontendOrigin",
+        "googleOAuthRedirectUri",
+        "livekitUrl",
+        "roomName",
+        "awsRegion",
+        "s3Bucket"
+      ]
+    },
+    "frontend": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "replicaCount": { "type": "integer", "minimum": 1 },
+        "image": { "$ref": "#/definitions/image" },
+        "serverDomain": { "type": "string" },
+        "livekitUrl": { "type": "string", "pattern": "^(|wss://.+)$" },
+        "service": { "$ref": "#/definitions/service" },
+        "probes": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "liveness": { "$ref": "#/definitions/httpProbe" },
+            "readiness": { "$ref": "#/definitions/httpProbe" }
+          },
+          "required": ["liveness", "readiness"]
+        },
+        "resources": { "$ref": "#/definitions/resources" }
+      },
+      "required": ["replicaCount", "image", "serverDomain", "livekitUrl", "service", "probes", "resources"]
+    },
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "replicaCount": { "type": "integer", "const": 1 },
+        "image": { "$ref": "#/definitions/image" },
+        "nodeEnv": { "type": "string", "minLength": 1 },
+        "cors": { "type": "string" },
+        "serviceAccount": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "create": { "type": "boolean" },
+            "name": { "type": "string" }
+          },
+          "required": ["create", "name"]
+        },
+        "recording": { "$ref": "#/definitions/recording" },
+        "service": { "$ref": "#/definitions/service" },
+        "probes": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "liveness": { "$ref": "#/definitions/httpProbe" },
+            "readiness": { "$ref": "#/definitions/httpProbe" }
+          },
+          "required": ["liveness", "readiness"]
+        },
+        "resources": { "$ref": "#/definitions/resources" }
+      },
+      "required": [
+        "replicaCount",
+        "image",
+        "nodeEnv",
+        "cors",
+        "serviceAccount",
+        "recording",
+        "service",
+        "probes",
+        "resources"
+      ]
+    },
+    "backendLivekit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "replicaCount": { "type": "integer", "minimum": 1 },
+        "image": { "$ref": "#/definitions/image" },
+        "nodeEnv": { "type": "string", "minLength": 1 },
+        "allowOrigin": { "type": "string", "pattern": "^(|https?://.+)$" },
+        "service": { "$ref": "#/definitions/service" },
+        "resources": { "$ref": "#/definitions/resources" },
+        "existingSecret": { "type": "string" }
+      },
+      "required": ["replicaCount", "image", "nodeEnv", "allowOrigin", "service", "resources", "existingSecret"]
+    },
+    "nginx": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "replicaCount": { "type": "integer", "minimum": 1 },
+        "image": { "$ref": "#/definitions/image" },
+        "service": { "$ref": "#/definitions/service" },
+        "resources": { "$ref": "#/definitions/resources" }
+      },
+      "required": ["replicaCount", "image", "service", "resources"]
+    },
+    "secretStoreRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["SecretStore", "ClusterSecretStore"] }
+      },
+      "required": ["name", "kind"]
+    },
+    "externalSecrets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "refreshInterval": { "type": "string", "minLength": 1 },
+        "secretStoreRef": { "$ref": "#/definitions/secretStoreRef" },
+        "remoteRefKey": { "type": "string" },
+        "backendLivekitSecretName": { "type": "string" },
+        "livekitKeysSecretName": { "type": "string" },
+        "appRemoteRefKey": { "type": "string" },
+        "appSecretName": { "type": "string" }
+      },
+      "required": [
+        "enabled",
+        "refreshInterval",
+        "secretStoreRef",
+        "remoteRefKey",
+        "backendLivekitSecretName",
+        "livekitKeysSecretName",
+        "appRemoteRefKey",
+        "appSecretName"
+      ]
+    },
+    "tls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "hosts": { "type": "array", "items": { "type": "string" } },
+          "secretName": { "type": "string" }
+        }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "className": { "type": "string" },
+        "host": { "type": "string" },
+        "annotations": { "type": "object" },
+        "tls": { "$ref": "#/definitions/tls" }
+      },
+      "required": ["enabled", "className", "host", "annotations", "tls"]
+    },
+    "livekitIngress": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "nameOverride": { "type": "string" },
+        "className": { "type": "string" },
+        "host": { "type": "string" },
+        "serviceName": { "type": "string" },
+        "servicePort": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "annotations": { "type": "object" },
+        "tls": { "$ref": "#/definitions/tls" }
+      },
+      "required": ["enabled", "nameOverride", "className", "host", "serviceName", "servicePort", "annotations", "tls"]
+    }
+  }
+}

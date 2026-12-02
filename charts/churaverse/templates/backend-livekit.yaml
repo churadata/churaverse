@@ -1,0 +1,82 @@
+{{/* LiveKit token issuer and its internal Service. */}}
+{{- if and (not .Values.externalSecrets.enabled) (not .Values.backendLivekit.existingSecret) }}
+{{- fail "set backendLivekit.existingSecret or enable externalSecrets" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "churaverse.resourceName" (list . "backend-livekit") }}
+  labels:
+    {{- include "churaverse.componentLabels" (list . "backend-livekit") | nindent 4 }}
+spec:
+  replicas: {{ .Values.backendLivekit.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "churaverse.selectorLabels" (list . "backend-livekit") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "churaverse.componentLabels" (list . "backend-livekit") | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: backend-livekit
+          image: {{ include "churaverse.image" (list .Values.backendLivekit.image) | quote }}
+          imagePullPolicy: {{ .Values.backendLivekit.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.backendLivekit.service.port }}
+          env:
+            - name: NODE_ENV
+              value: {{ .Values.backendLivekit.nodeEnv | quote }}
+            - name: ALLOW_ORIGIN
+              value: {{ required "backendLivekit.allowOrigin is required" .Values.backendLivekit.allowOrigin | quote }}
+            - name: LIVEKIT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "churaverse.backendLivekitSecretName" . }}
+                  key: LIVEKIT_API_KEY
+            - name: LIVEKIT_API_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "churaverse.backendLivekitSecretName" . }}
+                  key: LIVEKIT_API_SECRET
+          livenessProbe:
+            tcpSocket:
+              port: http
+          readinessProbe:
+            tcpSocket:
+              port: http
+          resources:
+            {{- toYaml .Values.backendLivekit.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "churaverse.resourceName" (list . "backend-livekit") }}
+  labels:
+    {{- include "churaverse.componentLabels" (list . "backend-livekit") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "churaverse.selectorLabels" (list . "backend-livekit") | nindent 4 }}
+  ports:
+    - name: http
+      protocol: TCP
+      port: {{ .Values.backendLivekit.service.port }}
+      targetPort: http

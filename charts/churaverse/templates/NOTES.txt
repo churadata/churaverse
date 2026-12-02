@@ -1,0 +1,5 @@
+Churaverse was rendered for {{ .Values.ingress.host }}.
+Chart source: churadata/churaverse/charts/churaverse
+
+The LiveKit server itself is intentionally not bundled. Install the upstream
+LiveKit chart separately and set livekitIngress.serviceName to its Service.

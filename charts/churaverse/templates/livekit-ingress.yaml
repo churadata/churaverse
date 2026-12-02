@@ -1,0 +1,30 @@
+{{/* LiveKit signaling only; WebRTC media does not traverse this ALB Ingress. */}}
+{{- if .Values.livekitIngress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ default (include "churaverse.resourceName" (list . "livekit")) .Values.livekitIngress.nameOverride }}
+  labels:
+    {{- include "churaverse.componentLabels" (list . "livekit") | nindent 4 }}
+  {{- with .Values.livekitIngress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.livekitIngress.className }}
+  {{- with .Values.livekitIngress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    - host: {{ required "livekitIngress.host is required when livekitIngress.enabled=true" .Values.livekitIngress.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ required "livekitIngress.serviceName is required when livekitIngress.enabled=true" .Values.livekitIngress.serviceName }}
+                port:
+                  number: {{ .Values.livekitIngress.servicePort }}
+{{- end }}

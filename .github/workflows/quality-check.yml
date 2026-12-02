@@ -1,0 +1,38 @@
+name: Quality check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    if: github.repository == 'churadata/churaverse' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Read Node version
+        id: node
+        run: echo "version=$(bash scripts/read-node-version.sh)" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec biome check .
+      - run: pnpm exec turbo run build --concurrency=4
+      - run: pnpm exec turbo run typecheck --concurrency=4
+      - run: pnpm exec turbo run check-arch --concurrency=4
+      - run: pnpm check-arch:plugins

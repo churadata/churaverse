@@ -16,7 +16,7 @@ backend:
   # frontendOrigin / googleOAuthRedirectUri は frontend.serverDomain から組み立てる経路を検証するため指定しない
   recording:
     enabled: true
-    livekitUrl: http://churaverse-livekit:7880
+    livekitUrl: http://example-livekit:7880
     roomName: example-room
     awsRegion: us-east-1
     s3Bucket: churaverse-recordings-example
@@ -29,15 +29,19 @@ backendLivekit:
 
 externalSecrets:
   enabled: true
+  secretStoreRef:
+    name: example-secret-store
   remoteRefKey: example/churaverse/livekit
-  backendLivekitSecretName: churaverse-livekit
+  backendLivekitSecretName: example-livekit
   livekitKeysSecretName: livekit-keys
 
 ingress:
+  className: example-ingress
   host: churaverse.example.com
 
 livekitIngress:
   enabled: true
+  className: example-ingress
   nameOverride: livekit
   host: livekit.example.com
-  serviceName: churaverse-livekit
+  serviceName: example-livekit

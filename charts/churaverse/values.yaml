@@ -65,7 +65,7 @@ backend:
     # Google Cloud の「承認済みのリダイレクト URI」と完全一致させる。nginx の /backend/ を含める。
     # 空なら <frontendOrigin>/backend/auth/google/callback を使う。
     googleOAuthRedirectUri: ""
-    # backend から LiveKit Server の API を呼ぶ URL(クラスタ内の Service)。例: http://churaverse-livekit:7880
+    # backend から LiveKit Server の API を呼ぶ URL(クラスタ内の Service)。例: http://example-livekit:7880
     livekitUrl: ""
     # 録画対象の LiveKit のルーム名
     roomName: ""
@@ -128,7 +128,7 @@ externalSecrets:
   enabled: false
   refreshInterval: 1h
   secretStoreRef:
-    name: aws-secrets-manager
+    name: ""
     kind: ClusterSecretStore
   remoteRefKey: ""
   backendLivekitSecretName: ""
@@ -141,7 +141,7 @@ externalSecrets:
 
 ingress:
   enabled: true
-  className: alb
+  className: ""
   host: ""
   annotations: {}
   tls: []
@@ -149,7 +149,7 @@ ingress:
 livekitIngress:
   enabled: false
   nameOverride: ""
-  className: alb
+  className: ""
   host: ""
   serviceName: ""
   servicePort: 7880

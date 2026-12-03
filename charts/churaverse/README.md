@@ -1,6 +1,6 @@
 # Churaverse Helm chart
 
-This chart installs the Churaverse frontend, backend, LiveKit token API and nginx routing layer on Kubernetes. Install the LiveKit server separately.
+This chart installs the Churaverse frontend, backend, LiveKit token API and nginx routing layer on Kubernetes. Chart 0.2.0 also includes optional recording settings and a backend ServiceAccount for workload identity. Install the LiveKit server separately.
 
 ## Supply deployment values
 
@@ -8,8 +8,8 @@ Use a separate values file for the target environment. Start from `values.yaml` 
 
 - Application image repositories and immutable tags or SHA-256 digests.
 - The application hostname, frontend LiveKit URL, backend CORS hostname and token API allowed origin.
-- A Secret for the LiveKit token API or a reference to an External Secrets key. Keep credentials in the secret store.
-- An ingress class and annotations appropriate to the cluster when ingress is enabled. For LiveKit ingress, specify the name of an existing LiveKit Service.
+- A Secret for the LiveKit token API or a reference to an External Secrets key and SecretStore. Keep credentials in the secret store.
+- An ingress class and annotations appropriate to the cluster when ingress is enabled. Leave the class empty to use the cluster default. For LiveKit ingress, specify the name of an existing LiveKit Service.
 
 The backend runs with one replica until the Socket.IO configuration supports multiple replicas. The nginx routes forward `/backend/` and `/backend_livekit/` to the corresponding services.
 

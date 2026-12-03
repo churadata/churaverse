@@ -16,7 +16,9 @@
     "format:check": "biome format .",
     "typecheck": "turbo run typecheck --concurrency=100%",
     "check-arch": "turbo run check-arch --concurrency=100% && pnpm check-arch:plugins",
-    "check-arch:plugins": "depcruise --config .dependency-cruiser.cjs --output-type err-long packages/plugins-client/src packages/plugins-server/src"
+    "check-arch:plugins": "depcruise --config .dependency-cruiser.cjs --output-type err-long packages/plugins-client/src packages/plugins-server/src",
+    "changeset": "changeset",
+    "release": "bash scripts/release-engine-packages.sh"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.15",

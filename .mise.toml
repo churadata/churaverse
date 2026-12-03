@@ -62,3 +62,7 @@ run = "pnpm clean"
 [tasks.watch-assets]
 description = "Watch and rebuild assets"
 run = "pnpm watch:assets"
+
+[tasks.changeset]
+description = "Record a change to an engine package"
+run = "pnpm changeset"

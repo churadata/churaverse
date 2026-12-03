@@ -25,11 +25,18 @@ jobs:
       - name: Read Node version
         id: node
         run: echo "version=$(bash scripts/read-node-version.sh)" >> "$GITHUB_OUTPUT"
-      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ steps.node.outputs.version }}
-          cache: pnpm
+      - name: Enable the configured pnpm version
+        id: pnpm
+        run: |
+          corepack enable pnpm
+          echo "store=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.pnpm.outputs.store }}
+          key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec biome check .
       - run: pnpm exec turbo run build --concurrency=4

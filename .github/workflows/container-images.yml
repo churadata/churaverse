@@ -38,11 +38,11 @@ jobs:
       - name: Read Node version
         id: node
         run: echo "version=$(bash scripts/read-node-version.sh)" >> "$GITHUB_OUTPUT"
-      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ steps.node.outputs.version }}
-          cache: pnpm
+      - name: Enable the configured pnpm version
+        run: corepack enable pnpm
       - name: Build production artifacts
         run: |
           printf '%s\n' "$GITHUB_SHA" > apps/frontend/deploy_version.txt

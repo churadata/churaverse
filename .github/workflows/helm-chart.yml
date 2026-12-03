@@ -1,0 +1,32 @@
+name: Helm chart
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - charts/**
+  push:
+    branches: [main]
+    paths:
+      - charts/**
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    if: github.repository == 'churadata/churaverse' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@v5
+        with:
+          version: v3.17.3
+      - name: Lint, render and package chart
+        run: |
+          helm lint charts/churaverse -f charts/churaverse/ci/values.yaml --strict
+          helm template churaverse charts/churaverse --namespace churaverse -f charts/churaverse/ci/values.yaml > /dev/null
+          helm package charts/churaverse --destination "$RUNNER_TEMP/helm"

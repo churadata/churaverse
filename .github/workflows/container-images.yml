@@ -22,29 +22,7 @@ concurrency:
 jobs:
   authorize:
     if: github.repository == 'churadata/churaverse' && github.ref == 'refs/heads/main' && (inputs.target == 'dev' || inputs.target == 'prod')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Require Churaverse team membership
-        uses: actions/github-script@v9
-        env:
-          TEAM: ${{ vars.CI_TEAM_SLUG || 'churaverse' }}
-          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
-          HAS_TEAM_TOKEN: ${{ secrets.CI_TEAM_READ_TOKEN != '' }}
-        with:
-          github-token: ${{ secrets.CI_TEAM_READ_TOKEN }}
-          script: |
-            if (process.env.HAS_TEAM_TOKEN !== 'true') {
-              throw new Error('Configure CI_TEAM_READ_TOKEN before publishing images');
-            }
-            for (const username of new Set([context.actor, process.env.TRIGGERING_ACTOR])) {
-              const { data } = await github.rest.teams.getMembershipForUserInOrg({
-                org: context.repo.owner,
-                team_slug: process.env.TEAM,
-                username,
-              });
-              if (data.state !== 'active') throw new Error('Active team membership required');
-            }
+    uses: ./.github/workflows/authorize-team.yml
 
   images:
     needs: authorize

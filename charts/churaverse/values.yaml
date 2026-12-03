@@ -1,0 +1,157 @@
+# This file ships with the application repository. Environment-specific hosts,
+# image references and secret paths intentionally have
+# no defaults. Set them in the deployment repository or with a separate values file.
+fullnameOverride: ""
+
+imagePullSecrets: []
+podAnnotations: {}
+# Optional scheduling constraints applied to each Deployment's pod spec.
+nodeSelector: {}
+tolerations: []
+
+frontend:
+  replicaCount: 1
+  image:
+    registry: ""
+    repository: churaverse/frontend
+    tag: ""
+    digest: ""
+    pullPolicy: IfNotPresent
+  serverDomain: ""
+  livekitUrl: ""
+  service:
+    port: 3000
+  probes:
+    liveness:
+      path: /
+    readiness:
+      path: /
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+backend:
+  # socket.io requires one replica until a shared adapter or ALB stickiness is added.
+  replicaCount: 1
+  image:
+    registry: ""
+    repository: churaverse/backend
+    tag: ""
+    digest: ""
+    pullPolicy: IfNotPresent
+  nodeEnv: production
+  cors: ""
+  # backend の Pod が使う ServiceAccount。録画で S3 を読み書きする権限は、EKS Pod Identity でこの名前に付ける。
+  # Pod Identity は namespace に ServiceAccount が存在しないと効かないため、既定で chart が作る。
+  serviceAccount:
+    create: true
+    # 空なら <fullname>-backend(fullnameOverride: churaverse なら churaverse-backend)。
+    # create: false かつ空なら namespace の default を使う。
+    name: ""
+  # 画面録画(Egress → S3 → 録画者の Google Drive)用の設定。値は環境ごとに deployment 側で渡す。
+  # enabled=false の間は環境変数を渡さず、backend は録画機能だけを無効にして起動する。
+  # enabled=true のときは livekitUrl / roomName / awsRegion / s3Bucket を設定する。
+  # LIVEKIT_API_KEY / LIVEKIT_API_SECRET は backend-livekit と同じ Secret から渡す。
+  # GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET はここに書かず、externalSecrets.appRemoteRefKey のシークレットに入れる。
+  recording:
+    enabled: false
+    # 録画の同意ポップアップから postMessage を送る frontend のオリジン。
+    # 空なら https://<frontend.serverDomain> を使う(frontend が backend の URL を組み立てるのと同じドメイン)。
+    # 例: https://churaverse.example.com
+    frontendOrigin: ""
+    # Google Cloud の「承認済みのリダイレクト URI」と完全一致させる。nginx の /backend/ を含める。
+    # 空なら <frontendOrigin>/backend/auth/google/callback を使う。
+    googleOAuthRedirectUri: ""
+    # backend から LiveKit Server の API を呼ぶ URL(クラスタ内の Service)。例: http://example-livekit:7880
+    livekitUrl: ""
+    # 録画対象の LiveKit のルーム名
+    roomName: ""
+    awsRegion: ""
+    # Egress が録画ファイルを書き出し、backend が読み出す S3 バケット
+    s3Bucket: ""
+  service:
+    port: 12100
+  probes:
+    liveness:
+      path: /version
+    readiness:
+      path: /version
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+backendLivekit:
+  replicaCount: 1
+  image:
+    registry: ""
+    repository: churaverse/backend_livekit
+    tag: ""
+    digest: ""
+    pullPolicy: IfNotPresent
+  nodeEnv: production
+  # A complete browser Origin is required, for example https://example.com.
+  allowOrigin: ""
+  service:
+    port: 12150
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+  existingSecret: ""
+
+nginx:
+  replicaCount: 1
+  image:
+    registry: docker.io
+    repository: library/nginx
+    tag: 1.27-alpine
+    digest: ""
+    pullPolicy: IfNotPresent
+  service:
+    port: 80
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 64Mi
+
+externalSecrets:
+  enabled: false
+  refreshInterval: 1h
+  secretStoreRef:
+    name: ""
+    kind: ClusterSecretStore
+  remoteRefKey: ""
+  backendLivekitSecretName: ""
+  livekitKeysSecretName: ""
+  # backend向けの認証情報(SAML/Google OAuthなど、将来追加予定)。
+  # 個々のキー名を決め打ちせず、リモートのプロパティをそのままSecretに展開して
+  # backendへenvFromで渡す。空文字なら何も作らない。
+  appRemoteRefKey: ""
+  appSecretName: ""
+
+ingress:
+  enabled: true
+  className: ""
+  host: ""
+  annotations: {}
+  tls: []
+
+livekitIngress:
+  enabled: false
+  nameOverride: ""
+  className: ""
+  host: ""
+  serviceName: ""
+  servicePort: 7880
+  annotations: {}
+  tls: []

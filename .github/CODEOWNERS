@@ -1,0 +1,3 @@
+/.github/ @churadata/churaverse
+/scripts/ @churadata/churaverse
+/apps/*/Dockerfile @churadata/churaverse

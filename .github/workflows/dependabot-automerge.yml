@@ -1,0 +1,41 @@
+name: Dependabot auto-merge
+
+on:
+  workflow_run:
+    workflows: [Quality check]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  merge:
+    if: >-
+      github.repository == 'churadata/churaverse' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const run = context.payload.workflow_run;
+            const group = /^dependabot\/.+\/(?:npm|actions)-(?:security-)?minor-patch(?:-|$)/;
+            if (!group.test(run.head_branch)) return;
+
+            const { data: pulls } = await github.rest.pulls.list({
+              owner, repo, state: 'open', base: 'main', head: `${owner}:${run.head_branch}`,
+            });
+            const [pull] = pulls;
+            if (pulls.length !== 1 || pull.user?.login !== 'dependabot[bot]' || pull.draft ||
+                pull.head.repo?.full_name !== `${owner}/${repo}` || pull.head.sha !== run.head_sha) return;
+
+            const { data } = await github.rest.pulls.merge({
+              owner, repo, pull_number: pull.number, sha: run.head_sha, merge_method: 'squash',
+            });
+            if (!data.merged) core.setFailed(data.message);

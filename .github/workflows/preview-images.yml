@@ -1,0 +1,161 @@
+name: Build preview images
+
+on:
+  workflow_run:
+    workflows: [Preview request]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  authorize:
+    if: >-
+      github.repository == 'churadata/churaverse' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.run_attempt == 1 &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: ci-authorization
+    permissions:
+      issues: read
+      pull-requests: read
+      actions: read
+    outputs:
+      number: ${{ steps.request.outputs.number }}
+      sha: ${{ steps.request.outputs.sha }}
+    steps:
+      - name: Resolve the labeled pull request
+        id: request
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const run = context.payload.workflow_run;
+            if (run.path?.split('@')[0] !== '.github/workflows/preview-request.yml') return;
+
+            const { data } = await github.rest.actions.listJobsForWorkflowRunAttempt({
+              owner, repo, run_id: run.id, attempt_number: run.run_attempt,
+            });
+            if (!data.jobs.some(job => job.name === 'request' && job.conclusion === 'success')) return;
+
+            const { data: pulls } = await github.rest.pulls.list({
+              owner, repo, state: 'open', base: 'main', head: `${owner}:${run.head_branch}`,
+            });
+            const [pull] = pulls;
+            if (pulls.length !== 1 || pull.draft || pull.head.repo?.full_name !== `${owner}/${repo}` ||
+                pull.head.sha !== run.head_sha || !pull.labels.some(label => label.name === 'preview')) return;
+
+            const events = await github.paginate(github.rest.issues.listEvents, {
+              owner, repo, issue_number: pull.number,
+            });
+            const change = events.findLast(event => event.label?.name === 'preview' &&
+              ['labeled', 'unlabeled'].includes(event.event));
+            if (change?.event !== 'labeled' || change.actor?.login !== run.actor.login) return;
+
+            core.setOutput('number', pull.number);
+            core.setOutput('sha', pull.head.sha);
+      - name: Verify the label was applied by a team member
+        if: steps.request.outputs.sha != ''
+        uses: actions/github-script@v9
+        env:
+          TEAM: ${{ vars.CI_TEAM_SLUG || 'churaverse' }}
+        with:
+          github-token: ${{ secrets.CI_TEAM_READ_TOKEN }}
+          script: |
+            const { data } = await github.rest.teams.getMembershipForUserInOrg({
+              org: context.repo.owner,
+              team_slug: process.env.TEAM,
+              username: context.payload.workflow_run.actor.login,
+            });
+            if (data.state !== 'active') throw new Error('Active team membership required');
+
+  build-and-publish:
+    needs: authorize
+    if: needs.authorize.outputs.sha != ''
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    environment: preview
+    permissions:
+      contents: read
+      pull-requests: read
+    concurrency:
+      group: preview-images-${{ needs.authorize.outputs.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.authorize.outputs.sha }}
+          persist-credentials: false
+          path: source
+      - name: Read Node version
+        id: node
+        run: |
+          version=$(awk -F '"' '/^node[[:space:]]*=/ { print $2; exit }' source/.mise.toml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build application inside a container
+        env:
+          NODE_VERSION: ${{ steps.node.outputs.version }}
+          PR_SHA: ${{ needs.authorize.outputs.sha }}
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/source,target=/workspace" \
+            --workdir /workspace --env CI=true --env HOME=/tmp --env PR_SHA \
+            "public.ecr.aws/docker/library/node:$NODE_VERSION-bookworm" bash -euc '
+              mkdir -p /tmp/bin
+              corepack enable --install-directory /tmp/bin pnpm
+              export PATH="/tmp/bin:$PATH"
+              printf "%s\n" "$PR_SHA" > apps/frontend/deploy_version.txt
+              bash scripts/build-for-deploy.sh
+            '
+      - uses: docker/setup-buildx-action@v4
+        with:
+          buildkitd-flags: --debug
+      - name: Build images locally
+        env:
+          NODE_VERSION: ${{ steps.node.outputs.version }}
+          PR_NUMBER: ${{ needs.authorize.outputs.number }}
+          PR_SHA: ${{ needs.authorize.outputs.sha }}
+        run: |
+          for app in frontend backend backend_livekit; do
+            image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/churaverse-preview/$app:pr-$PR_NUMBER-sha-$PR_SHA"
+            docker buildx build --platform linux/arm64 --target production --load \
+              --build-arg "NODE_VERSION=$NODE_VERSION" \
+              --label "org.opencontainers.image.revision=$PR_SHA" \
+              --file "source/apps/$app/Dockerfile" --tag "$image" source
+          done
+      - name: Recheck the PR before publishing
+        id: current
+        uses: actions/github-script@v9
+        env:
+          PR_NUMBER: ${{ needs.authorize.outputs.number }}
+          PR_SHA: ${{ needs.authorize.outputs.sha }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { data: pull } = await github.rest.pulls.get({
+              owner, repo, pull_number: Number(process.env.PR_NUMBER),
+            });
+            if (pull.state === 'open' && !pull.draft && pull.base.ref === 'main' &&
+                pull.head.repo?.full_name === `${owner}/${repo}` && pull.head.sha === process.env.PR_SHA &&
+                pull.labels.some(label => label.name === 'preview')) core.setOutput('publish', 'true');
+      - uses: docker/login-action@v4
+        if: steps.current.outputs.publish == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ vars.GHCR_PUBLISH_USER }}
+          password: ${{ secrets.GHCR_PUBLISH_TOKEN }}
+      - name: Publish the images to the preview registry
+        if: steps.current.outputs.publish == 'true'
+        env:
+          PR_NUMBER: ${{ needs.authorize.outputs.number }}
+          PR_SHA: ${{ needs.authorize.outputs.sha }}
+        run: |
+          for app in frontend backend backend_livekit; do
+            image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/churaverse-preview/$app:pr-$PR_NUMBER-sha-$PR_SHA"
+            docker push "$image"
+            printf -- '- %s\n' "$image" >> "$GITHUB_STEP_SUMMARY"
+          done

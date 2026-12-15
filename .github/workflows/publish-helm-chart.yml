@@ -12,12 +12,9 @@ permissions:
   contents: read
 
 jobs:
-  authorize:
-    if: github.repository == 'churadata/churaverse' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/authorize-team.yml
-
+  # workflow_dispatch は書き込み権限のあるメンバーしか実行できない
   publish:
-    needs: authorize
+    if: github.repository == 'churadata/churaverse' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

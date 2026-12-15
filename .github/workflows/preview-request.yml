@@ -1,0 +1,20 @@
+name: Preview request
+
+on:
+  pull_request:
+    branches: [main]
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  request:
+    if: >-
+      github.repository == 'churadata/churaverse' &&
+      github.event.label.name == 'preview' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo 'Preview requested for this pull request.'

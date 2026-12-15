@@ -1,0 +1,46 @@
+name: Publish Helm chart
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version in Chart.yaml on main
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  authorize:
+    if: github.repository == 'churadata/churaverse' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/authorize-team.yml
+
+  publish:
+    needs: authorize
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@v5
+        with:
+          version: v3.17.3
+      - name: Verify version and package the chart
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          chart_version=$(helm show chart charts/churaverse | awk '/^version:/ { print $2 }')
+          test "$REQUESTED_VERSION" = "$chart_version"
+          helm lint charts/churaverse -f charts/churaverse/ci/values.yaml --strict
+          helm package charts/churaverse --destination "$RUNNER_TEMP/helm"
+      - name: Publish the OCI package
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm push "$RUNNER_TEMP"/helm/*.tgz "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/churaverse-charts"

@@ -1,0 +1,28 @@
+name: Authorize Churaverse team
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  authorize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: ci-authorization
+    steps:
+      - uses: actions/github-script@v9
+        env:
+          TEAM: ${{ vars.CI_TEAM_SLUG || 'churaverse' }}
+          TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+        with:
+          github-token: ${{ secrets.CI_TEAM_READ_TOKEN }}
+          script: |
+            for (const username of new Set([context.actor, process.env.TRIGGERING_ACTOR])) {
+              const { data } = await github.rest.teams.getMembershipForUserInOrg({
+                org: context.repo.owner,
+                team_slug: process.env.TEAM,
+                username,
+              });
+              if (data.state !== 'active') throw new Error('Active team membership required');
+            }

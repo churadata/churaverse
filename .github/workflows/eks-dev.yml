@@ -1,0 +1,241 @@
+name: EKS dev
+
+# dev ラベルの付いた PR を EKS の dev(https://churaverse-dev.churaverse.com)に載せる。
+# preview では確かめられない、固定のホスト・namespace が要る機能(画面録画の OAuth / S3 など)を
+# マージ前に確かめるための枠。dev に載せられる PR は同時に1つだけ。
+#
+# - ラベルを付けた時と、付いている PR に push した時: PR の head を develop に force push し、
+#   イメージをビルドして develop-<UNIX時刻10桁>-<head SHA 先頭8文字> のタグを付ける。
+#   ほかの PR に dev ラベルがあれば外す(後から付けた方が dev を使う)。
+# - ラベルを外した時・PR を閉じた時: develop がその PR のままなら main に戻す。
+# - 手動(workflow_dispatch): develop を main に戻す。コンフリクト中の PR では GitHub が
+#   pull_request のワークフローを動かさず、ラベルを外しても戻らないため、その時に使う。
+#
+# develop はこのワークフローだけが書き換える枠で、PR のマージ先には使わない。
+# dev の Argo CD Application が develop の Chart を追い、Image Updater が develop- タグを
+# 名前順(=タグを付けた時刻順)で追う。
+#
+# develop への push は secrets.DEVELOP_DEPLOY_KEY(書き込み権限付きのデプロイキー)で行う。
+# GITHUB_TOKEN ではワークフローファイルの変更を含む push が拒否されるため。
+# ラベルを付けられるのは triage 以上の権限を持つメンバーだけ。fork からの PR は対象外。
+
+on:
+  pull_request:
+    types:
+      - labeled
+      - unlabeled
+      - synchronize
+      - reopened
+      - closed
+  workflow_dispatch:
+
+concurrency:
+  # develop は1つしかないため、載せ替えは全 PR で1つずつ行い、後から来たものを優先する。
+  # 何もしない実行(下の if で飛ばされるもの)は別グループにして、進行中の載せ替えを止めないようにする
+  group: >-
+    ${{
+    ((contains(github.event.pull_request.labels.*.name, 'dev') &&
+      github.event.action != 'closed' && github.event.action != 'unlabeled' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'dev')) ||
+     (github.event.action == 'unlabeled' && github.event.label.name == 'dev') ||
+     (github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'dev')) ||
+     github.event_name == 'workflow_dispatch')
+    && 'eks-dev' || format('eks-dev-skip-{0}', github.run_id) }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  deploy:
+    # dev 以外のラベルを付けた時は動かさない
+    if: >-
+      github.repository == 'churadata/churaverse' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'dev') &&
+      github.event.action != 'closed' && github.event.action != 'unlabeled' &&
+      (github.event.action != 'labeled' || github.event.label.name == 'dev')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v7
+        with:
+          # pull_request の既定はマージ用のコミットなので、PR の head を載せる
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          ssh-key: ${{ secrets.DEVELOP_DEPLOY_KEY }}
+      # dev へのビルドとタグ付けは PR の中の CI(build-for-deploy / build_images.sh / tag_dev_images.sh)で行う。
+      # 古い main から切ったブランチにはこれらが無いため、develop や他の PR を触る前に止めて知らせる。
+      # 無い時に飛ばすと、develop(Chart)だけ切り替わってイメージは前のままになり、dev が食い違うため飛ばさない。
+      - name: check CI files in PR
+        id: preflight
+        run: |
+          missing=()
+          for f in .github/actions/build-for-deploy/action.yml .github/scripts/tag_dev_images.sh .github/scripts/record_deploy_version.sh; do
+            [[ -f "$f" ]] || missing+=("$f")
+          done
+          if ! grep -q 'image_tags.env' .github/scripts/build_images.sh 2>/dev/null; then
+            missing+=(".github/scripts/build_images.sh(image_tags.env を書き出す版)")
+          fi
+          if (( ${#missing[@]} > 0 )); then
+            # shellcheck disable=SC2016 # Markdown のバッククォートをそのまま出す
+            printf -- '- `%s`\n' "${missing[@]}" > missing.md
+            echo "::error::dev に載せるための CI がこの PR にありません。main を取り込んでください: ${missing[*]}"
+            exit 1
+          fi
+      - name: comment missing CI files
+        if: failure() && steps.preflight.outcome == 'failure'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('fs')
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: [
+                `### EKS dev`,
+                ``,
+                `この PR には dev に載せるための CI がまだ無いため、dev は切り替えていません(今の dev はそのまま)。`,
+                `main を取り込んでから push すると、もう一度載せ直します。`,
+                ``,
+                fs.readFileSync('missing.md', 'utf8'),
+              ].join('\n'),
+            })
+      # 後から付けた方が dev を使う。ラベルの付け外しは GITHUB_TOKEN で行うため、このワークフローは再び起動しない
+      - name: release dev from other PRs
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const current = context.issue.number
+            const pulls = await github.paginate(github.rest.pulls.list, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            })
+            for (const pr of pulls) {
+              if (pr.number === current || !pr.labels.some((l) => l.name === 'dev')) continue
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                name: 'dev',
+              })
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                body: `dev は #${current} に切り替わったため、dev ラベルを外しました。`,
+              })
+            }
+      - name: record deploy version
+        run: bash .github/scripts/record_deploy_version.sh
+      - name: login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: build for deploy
+        uses: ./.github/actions/build-for-deploy
+      - name: build and push docker image
+        run: bash .github/scripts/build_images.sh dev
+      # Chart(develop)とイメージ(タグ)をなるべく同時に切り替えるため、ビルドが通ってから develop を更新する
+      - name: push PR head to develop
+        run: git push --force origin "${HEAD_SHA}:refs/heads/develop"
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      - name: tag dev version
+        run: bash .github/scripts/tag_dev_images.sh
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      # push のたびにコメントすると積み上がるので、ラベルを付けた時だけ
+      - name: comment dev url
+        if: github.event.action == 'labeled'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: [
+                `### EKS dev`,
+                ``,
+                `https://churaverse-dev.churaverse.com`,
+                ``,
+                `この PR を dev に載せました。反映まで数分かかります。`,
+                `dev は同時に1つの PR しか載せられません。ほかの PR に dev ラベルが付くと、そちらに切り替わります。`,
+                `許可された IP からのみ開けます。`,
+                `dev ラベルを外すか、PR を閉じると dev は main に戻ります。`,
+              ].join('\n'),
+            })
+
+  reset:
+    # dev ラベルを外した時と、dev ラベルの付いた PR を閉じた(マージを含む)時、手動で実行した時
+    if: >-
+      github.repository == 'churadata/churaverse' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.pull_request.head.repo.full_name == github.repository &&
+        ((github.event.action == 'unlabeled' && github.event.label.name == 'dev') ||
+         (github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'dev')))))
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          ssh-key: ${{ secrets.DEVELOP_DEPLOY_KEY }}
+      # ほかの PR に切り替わった後なら develop を触らない(手動の時は必ず戻す)
+      - name: check develop is this PR
+        id: check
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "reset=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          develop_sha=$(git rev-parse --verify --quiet origin/develop || true)
+          if [[ "$develop_sha" == "$HEAD_SHA" ]]; then
+            echo "reset=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "develop($develop_sha) はこの PR の head($HEAD_SHA) ではないため、そのままにする。"
+            echo "reset=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      - name: record deploy version
+        if: steps.check.outputs.reset == 'true'
+        run: bash .github/scripts/record_deploy_version.sh
+      - name: login to GHCR
+        if: steps.check.outputs.reset == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        if: steps.check.outputs.reset == 'true'
+        uses: docker/setup-buildx-action@v4
+      - name: build for deploy
+        if: steps.check.outputs.reset == 'true'
+        uses: ./.github/actions/build-for-deploy
+      - name: build and push docker image
+        if: steps.check.outputs.reset == 'true'
+        run: bash .github/scripts/build_images.sh dev
+      # deploy と同じく、ビルドが通ってから develop を更新する
+      - name: push main to develop
+        if: steps.check.outputs.reset == 'true'
+        run: git push --force origin "$(git rev-parse HEAD):refs/heads/develop"
+      # main のイメージは前に付けたタグが残っていても、新しい時刻のタグを付けて名前順で一番後ろにする
+      - name: tag dev version
+        if: steps.check.outputs.reset == 'true'
+        run: HEAD_SHA="$(git rev-parse HEAD)" bash .github/scripts/tag_dev_images.sh

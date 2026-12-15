@@ -1,0 +1,91 @@
+name: EKS preview
+
+# preview ラベルの付いた PR のイメージをビルドし、pr-<PR番号>-<UNIX時刻10桁>-<head SHA 先頭8文字> のタグを付ける。
+# 環境そのものはデプロイ側の ApplicationSet が作り、Image Updater がこのタグを見つけて
+# preview 環境のイメージを書き換える。
+# ラベルを外すか PR を閉じると環境は ApplicationSet が消すため、削除用のジョブは無い。
+# ラベルを付けられるのは triage 以上の権限を持つメンバーだけ。fork からの PR は対象外。
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - reopened
+      - labeled
+      - synchronize
+
+concurrency:
+  # 同じ PR に続けて push された場合は最後の1回だけビルドすれば足りる。
+  # ビルドしない実行(下の if で飛ばされるもの)は別グループにして、進行中のビルドを止めないようにする
+  group: >-
+    eks-preview-${{ github.event.pull_request.number }}${{
+    (!contains(github.event.pull_request.labels.*.name, 'preview') ||
+    (github.event.action == 'labeled' && github.event.label.name != 'preview'))
+    && format('-skip-{0}', github.run_id) || '' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+  pull-requests: write
+
+jobs:
+  images:
+    # preview 以外のラベルを付けた時は動かさない
+    if: >-
+      github.repository == 'churadata/churaverse' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'preview') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'preview')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v7
+        with:
+          # pull_request の既定はマージ用のコミットなので、タグと揃えて PR の head を使う
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: record deploy version
+        run: bash .github/scripts/record_deploy_version.sh
+      - name: login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: build for deploy
+        uses: ./.github/actions/build-for-deploy
+      - name: build and push docker image
+        run: bash .github/scripts/build_images.sh dev
+      - name: tag preview version
+        run: bash .github/scripts/tag_preview_images.sh
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      # push のたびにコメントすると同じ URL が積み上がるので、ラベルを付けた時だけ
+      - name: comment preview url
+        if: github.event.action == 'labeled'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const url = `https://pr-${context.issue.number}.churaverse.com`
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: [
+                `### EKS preview`,
+                ``,
+                url,
+                ``,
+                `環境ができるまで数分かかります。できる前に開くと、DNS のキャッシュで最大15分開けないことがあります。`,
+                `許可された IP からのみ開けます。`,
+                `preview ラベルを外すか、PR を閉じると環境は削除されます。`,
+              ].join('\n'),
+            })

@@ -1,0 +1,47 @@
+# Non-production values used only for linting and rendering in CI.
+fullnameOverride: churaverse
+
+frontend:
+  image:
+    registry: registry.example.com
+    tag: test
+  serverDomain: churaverse.example.com
+  livekitUrl: wss://livekit.example.com
+
+backend:
+  image:
+    registry: registry.example.com
+    tag: test
+  cors: churaverse.example.com
+  # frontendOrigin / googleOAuthRedirectUri は frontend.serverDomain から組み立てる経路を検証するため指定しない
+  recording:
+    enabled: true
+    livekitUrl: http://example-livekit:7880
+    roomName: example-room
+    awsRegion: us-east-1
+    s3Bucket: churaverse-recordings-example
+
+backendLivekit:
+  image:
+    registry: registry.example.com
+    tag: test
+  allowOrigin: https://churaverse.example.com
+
+externalSecrets:
+  enabled: true
+  secretStoreRef:
+    name: example-secret-store
+  remoteRefKey: example/churaverse/livekit
+  backendLivekitSecretName: example-livekit
+  livekitKeysSecretName: livekit-keys
+
+ingress:
+  className: example-ingress
+  host: churaverse.example.com
+
+livekitIngress:
+  enabled: true
+  className: example-ingress
+  nameOverride: livekit
+  host: livekit.example.com
+  serviceName: example-livekit

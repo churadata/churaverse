@@ -112,6 +112,7 @@ mise exec -- pnpm check-arch:plugins
 
 miseをシェルで有効にしている場合は、`mise exec --`を省略できます。
 Dockerイメージ用の成果物は`mise exec -- bash scripts/build-for-deploy.sh`で用意します。
+Kubernetes向けの設定と検証方法は[Helm chartのREADME](charts/churaverse/README.md)を参照してください。
 
 ## 開発への参加
 

@@ -1,0 +1,6 @@
+.DS_Store
+# Source-only validation values are excluded from published packages.
+.git/
+.github/
+*.tgz
+ci/

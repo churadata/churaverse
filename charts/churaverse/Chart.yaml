@@ -1,0 +1,12 @@
+apiVersion: v2
+name: churaverse
+description: Churaverse application components for Kubernetes
+sources:
+  - https://github.com/churadata/churaverse
+type: application
+version: 0.2.0
+kubeVersion: ">=1.25.0-0"
+annotations:
+  artifacthub.io/changes: |
+    - kind: added
+      description: Configurable recording settings and a backend ServiceAccount for workload identity

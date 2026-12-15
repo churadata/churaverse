@@ -1,0 +1,71 @@
+{{/* Frontend SPA and its internal Service. */}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "churaverse.resourceName" (list . "frontend") }}
+  labels:
+    {{- include "churaverse.componentLabels" (list . "frontend") | nindent 4 }}
+spec:
+  replicas: {{ .Values.frontend.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "churaverse.selectorLabels" (list . "frontend") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "churaverse.componentLabels" (list . "frontend") | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: frontend
+          image: {{ include "churaverse.image" (list .Values.frontend.image) | quote }}
+          imagePullPolicy: {{ .Values.frontend.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.frontend.service.port }}
+          env:
+            - name: SERVER_DOMAIN
+              value: {{ required "frontend.serverDomain is required" .Values.frontend.serverDomain | quote }}
+            - name: LIVEKIT_URL
+              value: {{ required "frontend.livekitUrl is required" .Values.frontend.livekitUrl | quote }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.frontend.probes.liveness.path }}
+              port: http
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.frontend.probes.readiness.path }}
+              port: http
+          resources:
+            {{- toYaml .Values.frontend.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "churaverse.resourceName" (list . "frontend") }}
+  labels:
+    {{- include "churaverse.componentLabels" (list . "frontend") | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "churaverse.selectorLabels" (list . "frontend") | nindent 4 }}
+  ports:
+    - name: http
+      protocol: TCP
+      port: {{ .Values.frontend.service.port }}
+      targetPort: http

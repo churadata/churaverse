@@ -1,0 +1,60 @@
+name: Internal refs
+
+# ブランチ名・PR のタイトルと本文・コミットメッセージに、社内の情報・AWS の環境の情報・秘密情報が無いか確かめる。
+# ルールはソースコードと同じ .betterleaks.toml。タイトルと本文の編集(edited)でもやり直す。
+# secret-scan.yml と同じく、検査のスクリプトとルールは main のもの(trusted)を使う。
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: internal-refs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  internal-refs:
+    if: github.repository == 'churadata/churaverse'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: target
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: trusted
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Pick the trusted scanner
+        run: |
+          if [ -f trusted/scripts/secret-scan/scan.sh ]; then
+            echo "SCAN_ROOT=$PWD/trusted" >> "$GITHUB_ENV"
+          else
+            echo "::warning::main に検査スクリプトが無いため、PR のものを使います(導入する PR だけ)"
+            echo "SCAN_ROOT=$PWD/target" >> "$GITHUB_ENV"
+          fi
+      - name: Install scanners
+        run: bash "$SCAN_ROOT/scripts/secret-scan/install-ci.sh"
+      - name: Check branch name, PR and commit messages
+        working-directory: target
+        # env: で渡すとログのステップの見出しに値が出るため、イベントの JSON から直接読む
+        run: |
+          scan="$SCAN_ROOT/scripts/secret-scan/scan.sh"
+          pr() { jq -r ".pull_request.$1 // \"\"" "$GITHUB_EVENT_PATH"; }
+          BASE_SHA=$(pr base.sha)
+          HEAD_SHA=$(pr head.sha)
+          failed=0
+          pr head.ref | bash "$scan" text ブランチ名 || failed=1
+          pr title | bash "$scan" text PRのタイトル || failed=1
+          pr body | bash "$scan" text PRの本文 || failed=1
+          for sha in $(git rev-list "${BASE_SHA}..${HEAD_SHA}"); do
+            git log -1 --format='%B' "$sha" | bash "$scan" text "コミット ${sha:0:8} のメッセージ" || failed=1
+          done
+          exit "$failed"

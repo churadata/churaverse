@@ -1,0 +1,4 @@
+# Betterleaks の除外(検出結果の Fingerprint を1行ずつ)。CI では main のこのファイルを使う。
+# 最初にコードを取り込んだコミットのコメントに残っている社内チケット番号。履歴は公開済みで、今のコードには無い
+f318097e08bccd235ce974f6b85b3c87519889ec:.dependency-cruiser.cjs:internal-ticket:134
+f318097e08bccd235ce974f6b85b3c87519889ec:packages/plugins-client/src/churarenPlugin/churarenBossAttackPlugin/controller/socketController.ts:internal-ticket:75

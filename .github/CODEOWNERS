@@ -1,3 +1,8 @@
 /.github/ @churadata/churaverse
 /scripts/ @churadata/churaverse
 /apps/*/Dockerfile @churadata/churaverse
+# 秘密情報の検査の設定。除外の追加やツールの版の変更はレビューを通す
+/.betterleaks.toml @churadata/churaverse
+/.betterleaksignore @churadata/churaverse
+/lefthook.yml @churadata/churaverse
+/.mise.toml @churadata/churaverse

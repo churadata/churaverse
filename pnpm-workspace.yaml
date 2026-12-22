@@ -7,3 +7,6 @@ packages:
   - 'packages/plugins-server/src/*'
   - 'packages/plugins-server/src/churarenPlugin/*'
   - 'packages/plugins-server/src/churarenPlugin/churarenAlchemyItems/*'
+
+# 公開から3日たっていない版は入れない（乗っ取られたパッケージの悪性版は、多くが数日以内に取り下げられるため。Dependabot の待ちとも揃える）
+minimumReleaseAge: 4320

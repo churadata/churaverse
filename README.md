@@ -22,7 +22,7 @@ Hugkun＆ちゅらデータのインターン学生チームが開発してい�
 - DockerとDocker Compose
 - ブラウザ（音声・映像の確認にはマイクやカメラ）
 
-Node.jsのバージョンは[.mise.toml](.mise.toml)、pnpmのバージョンは[package.json](package.json)の`packageManager`で管理しています。
+Node.jsと秘密情報の検査ツールのバージョンは[.mise.toml](.mise.toml)、pnpmのバージョンは[package.json](package.json)の`packageManager`で管理しています。
 以下では[mise exec](https://mise.jdx.dev/cli/exec.html)を使い、指定されたNode.jsでコマンドを実行します。
 
 ### セットアップ
@@ -113,6 +113,31 @@ mise exec -- pnpm check-arch:plugins
 miseをシェルで有効にしている場合は、`mise exec --`を省略できます。
 Dockerイメージ用の成果物は`mise exec -- bash scripts/build-for-deploy.sh`で用意します。
 Kubernetes向けの設定と検証方法は[Helm chartのREADME](charts/churaverse/README.md)を参照してください。
+
+### コミット前の検査
+
+`pnpm install`を実行すると、[lefthook](lefthook.yml)がGitのフックを登録します。
+コミットのたびに[検査](scripts/secret-scan/scan.sh)が走り、次のものが見つかるとコミットを止めます。
+検査ツールは`mise install`で入ります。
+
+- 鍵やトークン（[Betterleaks](https://github.com/betterleaks/betterleaks)）と、今も使える鍵（[TruffleHog](https://github.com/trufflesecurity/trufflehog)。発行元に問い合わせます）
+- 社内チケット番号や社内ツールへのリンク
+- AWS の環境を特定できる情報（アカウントID・リソースの ARN・固有のホスト名・S3のバケット）。AWS が管理するポリシーや共通のサービスのホスト名は対象外です
+
+ルールは[.betterleaks.toml](.betterleaks.toml)にあり、コミットメッセージ・ブランチ名・PRにも同じルールを使います。
+ルールを変えたら`bash scripts/secret-scan/test.sh`で検知と除外の境界を確かめてください。
+
+検査は、pushして公開される前に止められるのがコミット前だけです。
+PRのCI（[ワークフローの説明](.github/workflows/README.md)）は、フックを飛ばした変更をmainに入れないためのもので、その時点で内容はすでに公開されています。
+`--no-verify`は使わないでください。
+
+本物の鍵が見つかった場合は、コミットから外したうえで、発行元でその鍵を無効にしてください。
+一度pushした鍵は、履歴から消しても漏れたものとして扱います。
+AWS のリソースの場所やアカウントは、Helm chart の値やデプロイ側のリポジトリで渡し、このリポジトリには書きません。
+
+誤検知の場合は、行末に`betterleaks:allow`（TruffleHogは`trufflehog:ignore`）のコメントを付けるか、
+検出結果の指紋を`.betterleaksignore`に追記します。CIはmainの`.betterleaksignore`と`.betterleaks.toml`を使うため、
+これらの変更は先にmainへ入れてください。
 
 ## 開発への参加
 

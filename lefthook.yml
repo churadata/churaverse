@@ -1,0 +1,13 @@
+# コミット前に、秘密情報・社内の情報・AWS の環境の情報が混ざっていないか検査する。
+# pnpm install の prepare で `lefthook install` が走り、.git/hooks に登録される。
+# 同じ検査を CI(secret-scan.yml・internal-refs.yml)でも行う。検査の中身は scripts/secret-scan/scan.sh。
+
+pre-commit:
+  commands:
+    secret-scan:
+      run: bash scripts/secret-scan/scan.sh staged
+
+commit-msg:
+  commands:
+    internal-refs:
+      run: bash scripts/secret-scan/scan.sh text コミットメッセージ --commit-msg-file < {1}

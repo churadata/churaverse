@@ -7,3 +7,6 @@ packages:
   - 'packages/plugins-server/src/*'
   - 'packages/plugins-server/src/churarenPlugin/*'
   - 'packages/plugins-server/src/churarenPlugin/churarenAlchemyItems/*'
+
+# 公開から1日たっていない版は入れない（乗っ取られたパッケージの悪性版は、多くが1日以内に取り下げられるため）
+minimumReleaseAge: 1440

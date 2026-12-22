@@ -1,0 +1,68 @@
+# Betterleaks の設定。scripts/secret-scan/scan.sh が、ソースコード(コミット前のフックとCI)と、
+# ブランチ名・PR・コミットメッセージ(Internal refs)の両方に使う。ルールはここだけで持つ。
+# CI では、PR が自分の検査を緩められないよう、PR のものではなく main のこのファイルを使う。
+# 実際の値は書かず、形だけで判定する(このファイルも公開されるため)。
+# 検知と除外の境界は scripts/secret-scan/test.sh で確かめる。ルールを変えたらテストも足す。
+
+[extend]
+useDefault = true
+
+# --- 社内の情報 ---------------------------------------------------------------
+
+[[rules]]
+id = "internal-ticket"
+description = "社内チケット番号"
+regex = '''(?:^|[^A-Za-z0-9])(CV-[0-9]+)'''
+secretGroup = 1
+keywords = ["cv-"]
+
+[[rules]]
+id = "internal-link"
+description = "社内ツール(Jira・Slack)へのリンク"
+regex = '''[a-z0-9-]+\.atlassian\.net|[a-z0-9-]+\.slack\.com/archives'''
+keywords = ["atlassian.net", "slack.com/archives"]
+
+# --- AWS --------------------------------------------------------------------
+# 鍵そのものは既定のルールで止まる。ここでは Churaverse の環境を特定できるもの
+# (アカウントID、固有のエンドポイント、バケット、リソースの ARN)を止める。
+# AWS が管理するポリシーの ARN や、共通のサービスのホスト名、変数名は許す。
+
+[[rules]]
+id = "aws-arn"
+description = "AWS のリソースの ARN(リージョンやアカウントが * や変数でも、リソース名が続くため止める)"
+regex = '''arn:aws[a-z-]*:[a-z0-9-]+:[^\s"'`]*'''
+keywords = ["arn:aws"]
+
+  [[rules.allowlists]]
+  description = "AWS が管理するポリシー"
+  regexTarget = "match"
+  regexes = ['''^arn:aws[a-z-]*:iam::aws:policy/''']
+
+[[rules]]
+id = "aws-ecr-registry"
+description = "アカウントIDを含む ECR のレジストリ"
+regex = '''[0-9]{12}\.dkr\.ecr(-fips)?\.[a-z0-9-]+\.amazonaws\.com'''
+keywords = [".dkr.ecr"]
+
+[[rules]]
+id = "aws-endpoint"
+description = "固有のリソースの amazonaws.com のホスト名(EKS・RDS・ELB・バケットなど)"
+regex = '''[a-z0-9][a-z0-9.-]*\.amazonaws\.com(\.cn)?'''
+keywords = ["amazonaws.com"]
+
+  [[rules.allowlists]]
+  description = "共通のサービスのホスト名(s3.amazonaws.com、ec2.amazonaws.com、s3.ap-northeast-1.amazonaws.com など)"
+  regexTarget = "match"
+  regexes = ['''^[a-z0-9-]+(\.[a-z]{2}(-gov)?-[a-z]+-[0-9])?\.amazonaws\.com(\.cn)?$''']
+
+[[rules]]
+id = "aws-s3-uri"
+description = "S3 のバケットを指す URI"
+regex = '''s3://[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]'''
+keywords = ["s3://"]
+
+[[rules]]
+id = "aws-account-id"
+description = "AWS のアカウントID(12桁)を設定している箇所"
+regex = '''(?i)(aws[_-]?account[_-]?id|account[_-]?id|accountid|owner[_-]?id)["']?\s*[:=]\s*["']?[0-9]{12}\b'''
+keywords = ["account", "owner"]

@@ -34,3 +34,4 @@ The packages must stay public so that the cluster can pull them without credenti
 Dependabot tracks pnpm and GitHub Actions. Only non-draft minor/patch PRs from Dependabot are eligible for automatic merge after `Quality check` succeeds for the same commit. Branch protection still applies.
 
 `Helm chart` lints, renders and packages chart changes. Maintainers can publish a Chart.yaml version from `main` with `Publish Helm chart`, to `oci://ghcr.io/churadata/churaverse-charts/churaverse`.
+

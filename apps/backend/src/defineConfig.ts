@@ -8,6 +8,7 @@ import { KickPlugin } from '@churaverse/kick-plugin-server'
 import { MapPlugin } from '@churaverse/map-plugin-server'
 import { NetworkPlugin } from '@churaverse/network-plugin-server'
 import { PlayerPlugin, TitlePlayerPlugin } from '@churaverse/player-plugin-server'
+import { ReactionPlugin } from '@churaverse/reaction-plugin-server'
 import { SharkPlugin } from '@churaverse/shark-plugin-server'
 import { SynchroBreakPlugin } from '@churaverse/synchro-break-plugin-server'
 import { TextChatPlugin } from '@churaverse/textchat-plugin-server'
@@ -27,6 +28,7 @@ export function defineConfig(): void {
         BombPlugin,
         TextChatPlugin,
         VoiceChatPlugin,
+        ReactionPlugin,
         GamePlugin,
         SynchroBreakPlugin,
         ...churarenPlugins,

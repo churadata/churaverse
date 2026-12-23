@@ -68,6 +68,9 @@ importers:
       '@churaverse/player-plugin-server':
         specifier: workspace:*
         version: link:../../packages/plugins-server/src/playerPlugin
+      '@churaverse/reaction-plugin-server':
+        specifier: workspace:*
+        version: link:../../packages/plugins-server/src/reactionPlugin
       '@churaverse/shark-plugin-server':
         specifier: workspace:*
         version: link:../../packages/plugins-server/src/sharkPlugin
@@ -224,6 +227,9 @@ importers:
       '@churaverse/popup-screen-list-plugin-client':
         specifier: workspace:*
         version: link:../../packages/plugins-client/src/popUpScreenListPlugin
+      '@churaverse/reaction-plugin-client':
+        specifier: workspace:*
+        version: link:../../packages/plugins-client/src/reactionPlugin
       '@churaverse/screen-share-plugin-client':
         specifier: workspace:*
         version: link:../../packages/plugins-client/src/screenSharePlugin
@@ -1777,6 +1783,49 @@ importers:
         specifier: ^1.9.8
         version: 1.9.8
 
+  packages/plugins-client/src/reactionPlugin:
+    dependencies:
+      '@churaverse/core-ui-plugin-client':
+        specifier: workspace:*
+        version: link:../coreUiPlugin
+      '@churaverse/game-plugin-client':
+        specifier: workspace:*
+        version: link:../gamePlugin
+      '@churaverse/keyboard-plugin-client':
+        specifier: workspace:*
+        version: link:../keyboardPlugin
+      '@churaverse/network-plugin-client':
+        specifier: workspace:*
+        version: link:../networkPlugin
+      '@churaverse/player-plugin-client':
+        specifier: workspace:*
+        version: link:../playerPlugin
+      churaverse-engine-client:
+        specifier: workspace:*
+        version: link:../../../engine-client
+      phaser:
+        specifier: ^4.2.1
+        version: 4.2.1
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.13.2
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      sass:
+        specifier: ^1.105.2
+        version: 1.105.2
+      tiled-types:
+        specifier: ^1.3.0
+        version: 1.3.0
+      tsc-alias:
+        specifier: ^1.9.8
+        version: 1.9.8
+
   packages/plugins-client/src/screenSharePlugin:
     dependencies:
       '@churaverse/core-ui-plugin-client':
@@ -2665,6 +2714,15 @@ importers:
       '@types/node':
         specifier: ^24.0.0
         version: 24.13.2
+
+  packages/plugins-server/src/reactionPlugin:
+    dependencies:
+      '@churaverse/network-plugin-server':
+        specifier: workspace:*
+        version: link:../networkPlugin
+      churaverse-engine-server:
+        specifier: workspace:*
+        version: link:../../../engine-server
 
   packages/plugins-server/src/sharkPlugin:
     dependencies:

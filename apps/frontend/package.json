@@ -42,6 +42,7 @@
     "@churaverse/player-list-plugin-client": "workspace:*",
     "@churaverse/player-plugin-client": "workspace:*",
     "@churaverse/popup-screen-list-plugin-client": "workspace:*",
+    "@churaverse/reaction-plugin-client": "workspace:*",
     "@churaverse/screen-share-plugin-client": "workspace:*",
     "@churaverse/shark-plugin-client": "workspace:*",
     "@churaverse/synchro-break-plugin-client": "workspace:*",

@@ -1,0 +1,36 @@
+.container {
+  position: fixed;
+  /* トップバーのアイコン(top: 50px, 高さ40px)の直下 */
+  top: 96px;
+  right: 50px;
+
+  display: flex;
+  flex-direction: row;
+  column-gap: 4px;
+  padding: 6px 8px;
+  background-color: rgba(255, 255, 255, 0.95);
+  border-radius: 12px;
+  box-shadow: 0 8px 16px 0 rgba(0, 0, 0, 0.2);
+
+  .reactionButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 4px;
+    background-color: transparent;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.1s ease;
+
+    &:hover {
+      background-color: rgb(223, 223, 223);
+    }
+  }
+
+  .reactionImage {
+    image-rendering: pixelated;
+  }
+}

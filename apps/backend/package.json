@@ -44,6 +44,7 @@
     "@churaverse/map-plugin-server": "workspace:*",
     "@churaverse/network-plugin-server": "workspace:*",
     "@churaverse/player-plugin-server": "workspace:*",
+    "@churaverse/reaction-plugin-server": "workspace:*",
     "@churaverse/shark-plugin-server": "workspace:*",
     "@churaverse/synchro-break-plugin-server": "workspace:*",
     "@churaverse/textchat-plugin-server": "workspace:*",

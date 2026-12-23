@@ -1804,30 +1804,27 @@ importers:
         specifier: workspace:*
         version: link:../../../engine-client
       phaser:
-        specifier: ^3.80.1
-        version: 3.90.0
+        specifier: ^4.2.1
+        version: 4.2.1
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
         version: 24.13.2
       '@types/react':
-        specifier: ^18.3.31
-        version: 18.3.31
+        specifier: ^19.3.0
+        version: 19.3.0
       '@types/react-dom':
-        specifier: ^18.3.7
-        version: 18.3.7(@types/react@18.3.31)
-      '@types/uuid':
-        specifier: ^9.0.8
-        version: 9.0.8
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
       sass:
-        specifier: ^1.101.0
-        version: 1.101.0
+        specifier: ^1.105.2
+        version: 1.105.2
       tiled-types:
         specifier: ^1.3.0
         version: 1.3.0
       tsc-alias:
-        specifier: ^1.8.17
-        version: 1.8.17
+        specifier: ^1.9.8
+        version: 1.9.8
 
   packages/plugins-client/src/screenSharePlugin:
     dependencies:

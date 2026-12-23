@@ -3,12 +3,18 @@
   "version": "0.1.2",
   "repository": {
     "type": "git",
-    "url": "https://github.com/churadata/churaverse-plugins.git",
+    "url": "https://github.com/churadata/churaverse.git",
     "directory": "packages/plugins-server/src/reactionPlugin"
   },
   "description": "",
   "main": "dist/index.js",
-  "types": "dist/types/index.d.ts",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "require": "./dist/index.js"
+    }
+  },
   "files": [
     "dist"
   ],

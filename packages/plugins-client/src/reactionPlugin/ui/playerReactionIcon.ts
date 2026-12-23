@@ -1,4 +1,4 @@
-import type { IPlayerRenderer } from '@churaverse/player-plugin-client/domain/IPlayerRenderer'
+import type { IPlayerRenderer } from '@churaverse/player-plugin-client'
 import type { Scene } from 'phaser'
 import { REACTION_TYPES, type ReactionType } from '../domain/reactionType'
 import { loadReactionAssets } from './reactionAssets'

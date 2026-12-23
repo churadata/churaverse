@@ -1,5 +1,4 @@
-import { BaseMessage } from '@churaverse/network-plugin-server/message/baseMessage'
-import type { SendableObject } from '@churaverse/network-plugin-server/types/sendable'
+import { BaseMessage, type SendableObject } from '@churaverse/network-plugin-server'
 import type { IMainScene } from 'churaverse-engine-server'
 
 export interface PlayerReactionData extends SendableObject {
@@ -13,7 +12,7 @@ export class PlayerReactionMessage extends BaseMessage<IMainScene> {
   }
 }
 
-declare module '@churaverse/network-plugin-server/message/messages' {
+declare module '@churaverse/network-plugin-server' {
   export interface MainMessageMap {
     playerReaction: PlayerReactionMessage
   }

@@ -1,6 +1,6 @@
-import type { KeyAction } from '@churaverse/keyboard-plugin-client/keyAction/keyAction'
+import type { KeyAction } from '@churaverse/keyboard-plugin-client'
 
-declare module '@churaverse/keyboard-plugin-client/keyAction/keyActions' {
+declare module '@churaverse/keyboard-plugin-client' {
   export interface MainKeyActionMap {
     ReactionThumbsUp: KeyAction
     ReactionClap: KeyAction

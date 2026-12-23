@@ -1,5 +1,4 @@
-import type { RegisterMessageEvent } from '@churaverse/network-plugin-server/event/registerMessageEvent'
-import { BaseSocketController } from '@churaverse/network-plugin-server/interface/baseSocketController'
+import { BaseSocketController, type RegisterMessageEvent } from '@churaverse/network-plugin-server'
 import type { IMainScene } from 'churaverse-engine-server'
 import { PlayerReactionMessage } from '../message/playerReactionMessage'
 

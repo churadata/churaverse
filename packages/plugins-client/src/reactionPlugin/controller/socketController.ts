@@ -1,7 +1,9 @@
-import type { RegisterMessageEvent } from '@churaverse/network-plugin-client/event/registerMessageEvent'
-import type { RegisterMessageListenerEvent } from '@churaverse/network-plugin-client/event/registerMessageListenerEvent'
-import { BaseSocketController } from '@churaverse/network-plugin-client/interface/baseSocketController'
-import type { PlayerPluginStore } from '@churaverse/player-plugin-client/store/defPlayerPluginStore'
+import {
+  BaseSocketController,
+  type RegisterMessageEvent,
+  type RegisterMessageListenerEvent,
+} from '@churaverse/network-plugin-client'
+import type { PlayerPluginStore } from '@churaverse/player-plugin-client'
 import type { IEventBus, IMainScene, Store } from 'churaverse-engine-client'
 import { isReactionType } from '../domain/reactionType'
 import { PlayerReactionEvent } from '../event/playerReactionEvent'

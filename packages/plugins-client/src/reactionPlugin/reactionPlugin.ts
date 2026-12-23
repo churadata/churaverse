@@ -1,8 +1,7 @@
-import '@churaverse/game-plugin-client/store/defGamePluginStore'
-import type { KeyboardPluginStore } from '@churaverse/keyboard-plugin-client/store/defKeyboardPluginStore'
-import type { NetworkPluginStore } from '@churaverse/network-plugin-client/store/defNetworkPluginStore'
-import { isPlayer } from '@churaverse/player-plugin-client/domain/player'
-import type { PlayerPluginStore } from '@churaverse/player-plugin-client/store/defPlayerPluginStore'
+import '@churaverse/game-plugin-client'
+import type { KeyboardPluginStore } from '@churaverse/keyboard-plugin-client'
+import type { NetworkPluginStore } from '@churaverse/network-plugin-client'
+import { isPlayer, type PlayerPluginStore } from '@churaverse/player-plugin-client'
 import {
   BasePlugin,
   type EntityDespawnEvent,

@@ -5,7 +5,7 @@ import { calcReactionIconScale } from '../reactionIconScale'
 import { ReactionPaletteComponent } from './component/ReactionPaletteComponent'
 import { ReactionPaletteIcon } from './reactionPaletteIcon'
 import { reactionButtonId } from './reactionPaletteIds'
-import '@churaverse/core-ui-plugin-client/store/defCoreUiPluginStore'
+import '@churaverse/core-ui-plugin-client'
 
 /**
  * リアクションを選ぶパレット。トップバーのアイコンで開閉し、選ぶと閉じる

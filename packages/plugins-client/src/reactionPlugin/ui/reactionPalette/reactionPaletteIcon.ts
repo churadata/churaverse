@@ -1,6 +1,7 @@
-import type { ITopBarIconContainer } from '@churaverse/core-ui-plugin-client/interface/ITopBarIconContainer'
-import { type OnClickCallback, TopBarIconRenderer } from '@churaverse/core-ui-plugin-client/topBarIcon'
+import { type ITopBarIconContainer, TopBarIconRenderer } from '@churaverse/core-ui-plugin-client'
 import REACTION_BUTTON_ICON from '../../assets/reaction_button.png'
+
+type OnClickCallback = (isActive: boolean) => void
 
 /**
  * トップバーに並ぶ、リアクションパレットの開閉アイコン。パレットが開いている間だけactiveになる

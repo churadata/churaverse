@@ -1,7 +1,9 @@
-import type { RegisterKeyActionEvent } from '@churaverse/keyboard-plugin-client/event/registerKeyActionEvent'
-import type { RegisterKeyActionListenerEvent } from '@churaverse/keyboard-plugin-client/event/registerKeyActionListenerEvent'
-import { BaseKeyboardController } from '@churaverse/keyboard-plugin-client/interface/baseKeyboardController'
-import { KeyAction } from '@churaverse/keyboard-plugin-client/keyAction/keyAction'
+import {
+  BaseKeyboardController,
+  KeyAction,
+  type RegisterKeyActionEvent,
+  type RegisterKeyActionListenerEvent,
+} from '@churaverse/keyboard-plugin-client'
 import type { IMainScene } from 'churaverse-engine-client'
 import { RequestReactionEvent } from '../event/requestReactionEvent'
 import { REACTION_KEY_BINDINGS } from '../keyAction/reactionKeyBindings'

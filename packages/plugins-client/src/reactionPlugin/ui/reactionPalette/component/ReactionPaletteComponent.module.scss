@@ -6,8 +6,8 @@
 
   display: flex;
   flex-direction: row;
-  column-gap: 8px;
-  padding: 8px 12px;
+  column-gap: 4px;
+  padding: 6px 8px;
   background-color: rgba(255, 255, 255, 0.95);
   border-radius: 12px;
   box-shadow: 0 8px 16px 0 rgba(0, 0, 0, 0.2);
@@ -16,8 +16,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 48px;
-    height: 48px;
+    width: 40px;
+    height: 40px;
     padding: 4px;
     background-color: transparent;
     border: 0;
@@ -31,9 +31,6 @@
   }
 
   .reactionImage {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
     image-rendering: pixelated;
   }
 }

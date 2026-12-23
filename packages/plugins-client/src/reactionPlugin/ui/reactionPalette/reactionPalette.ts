@@ -1,6 +1,7 @@
 import { DomManager, domLayerSetting, type IEventBus, type IMainScene, type Store } from 'churaverse-engine-client'
 import { REACTION_TYPES } from '../../domain/reactionType'
 import { RequestReactionEvent } from '../../event/requestReactionEvent'
+import { calcReactionIconScale } from '../reactionIconScale'
 import { ReactionPaletteComponent } from './component/ReactionPaletteComponent'
 import { ReactionPaletteIcon } from './reactionPaletteIcon'
 import { reactionButtonId } from './reactionPaletteIds'
@@ -26,13 +27,35 @@ export class ReactionPalette {
     })
 
     for (const type of REACTION_TYPES) {
-      DomManager.getElementById(reactionButtonId(type)).onclick = () => {
+      const button = DomManager.getElementById(reactionButtonId(type))
+      button.onclick = () => {
         eventBus.post(new RequestReactionEvent(type, 'palette'))
         this.close()
       }
+
+      const image = button.querySelector('img')
+      if (image !== null) this.fitToBubbleSize(image)
     }
 
     this.close()
+  }
+
+  /**
+   * 画像を、ゲーム内の吹き出しで表示する大きさにそろえる。
+   * 画像の実寸(読み込み後にわかる)を元に、吹き出し内と同じ倍率で表示する
+   */
+  private fitToBubbleSize(image: HTMLImageElement): void {
+    const fit = (): void => {
+      const scale = calcReactionIconScale(image.naturalWidth, image.naturalHeight)
+      image.style.width = `${Math.round(image.naturalWidth * scale)}px`
+      image.style.height = `${Math.round(image.naturalHeight * scale)}px`
+    }
+
+    if (image.complete && image.naturalWidth > 0) {
+      fit()
+    } else {
+      image.addEventListener('load', fit, { once: true })
+    }
   }
 
   public open(): void {

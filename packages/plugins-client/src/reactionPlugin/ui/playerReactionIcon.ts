@@ -61,6 +61,15 @@ export class PlayerReactionIcon {
     })
   }
 
+  /**
+   * 表示中のリアクションがあれば即座に消す
+   */
+  public hide(): void {
+    this.tween?.stop()
+    this.tween = undefined
+    this.container.setAlpha(0)
+  }
+
   public destroy(): void {
     this.tween?.stop()
     this.container.destroy()

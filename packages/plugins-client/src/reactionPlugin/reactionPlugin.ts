@@ -140,22 +140,28 @@ export class ReactionPlugin extends BasePlugin<IMainScene> {
   }
 
   private onPlayerReaction(ev: PlayerReactionEvent): void {
-    this.reactionPluginStore.playerReactionIcons.get(ev.playerId)?.show(ev.reactionType)
-    this.showOffscreenIndicator(ev)
+    const icon = this.reactionPluginStore.playerReactionIcons.get(ev.playerId)
+    // 画面端ぎりぎりのプレイヤーは頭上の吹き出しが半分見えたままなので、インジケーターと二重に見えないよう頭上側は出さない
+    if (this.showOffscreenIndicator(ev)) {
+      icon?.hide()
+    } else {
+      icon?.show(ev.reactionType)
+    }
   }
 
   /**
    * 画面外のプレイヤーのリアクションを、画面端のインジケーターで知らせる
+   * @returns インジケーターを表示した場合true
    */
-  private showOffscreenIndicator(ev: PlayerReactionEvent): void {
-    if (ev.playerId === this.playerPluginStore.ownPlayerId) return
-    if (this.scene === undefined) return
+  private showOffscreenIndicator(ev: PlayerReactionEvent): boolean {
+    if (ev.playerId === this.playerPluginStore.ownPlayerId) return false
+    if (this.scene === undefined) return false
 
     const player = this.playerPluginStore.players.get(ev.playerId)
-    if (player === undefined) return
+    if (player === undefined) return false
 
     const location = locateOnScreenEdge(this.scene, player.position.x, player.position.y)
-    if (!location.isOffscreen) return
+    if (!location.isOffscreen) return false
 
     const indicators = this.reactionPluginStore.offscreenIndicators
     let indicator = indicators.get(ev.playerId)
@@ -167,6 +173,7 @@ export class ReactionPlugin extends BasePlugin<IMainScene> {
     if (!indicator.isShowing) this.hideOldestIndicatorIfFull()
     indicator.setPosition(location.x, location.y)
     indicator.show(ev.reactionType, player.name)
+    return true
   }
 
   /**

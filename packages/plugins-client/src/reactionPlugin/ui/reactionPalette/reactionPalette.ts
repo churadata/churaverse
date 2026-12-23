@@ -27,7 +27,7 @@ export class ReactionPalette {
 
     for (const type of REACTION_TYPES) {
       DomManager.getElementById(reactionButtonId(type)).onclick = () => {
-        eventBus.post(new RequestReactionEvent(type))
+        eventBus.post(new RequestReactionEvent(type, 'palette'))
         this.close()
       }
     }

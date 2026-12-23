@@ -32,6 +32,7 @@
   "license": "MIT",
   "dependencies": {
     "@churaverse/core-ui-plugin-client": "workspace:*",
+    "@churaverse/game-plugin-client": "workspace:*",
     "@churaverse/keyboard-plugin-client": "workspace:*",
     "@churaverse/network-plugin-client": "workspace:*",
     "@churaverse/player-plugin-client": "workspace:*",

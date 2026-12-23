@@ -17,7 +17,7 @@ export class KeyboardController extends BaseKeyboardController<IMainScene> {
   public registerKeyActionListener(ev: RegisterKeyActionListenerEvent<IMainScene>): void {
     for (const { type, keyAction } of REACTION_KEY_BINDINGS) {
       ev.keyActionListenerRegister.on(keyAction, () => {
-        this.eventBus.post(new RequestReactionEvent(type))
+        this.eventBus.post(new RequestReactionEvent(type, 'key'))
       })
     }
   }

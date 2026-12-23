@@ -1,3 +1,4 @@
+import '@churaverse/game-plugin-client/store/defGamePluginStore'
 import type { KeyboardPluginStore } from '@churaverse/keyboard-plugin-client/store/defKeyboardPluginStore'
 import type { NetworkPluginStore } from '@churaverse/network-plugin-client/store/defNetworkPluginStore'
 import { isPlayer } from '@churaverse/player-plugin-client/domain/player'
@@ -106,9 +107,28 @@ export class ReactionPlugin extends BasePlugin<IMainScene> {
   }
 
   /**
+   * 自プレイヤーが、進行中のゲームに参加しているか。
+   * ちゅられんのアイテムを捨てるキー(1〜3)などゲーム側のキーと被るため、参加中は数字キーでのリアクションを無効にする
+   * (パレットのクリックは、キーと被らないので有効のまま)。
+   * 参加者の募集中(host)は、ゲーム側のキーがまだ動いていないので対象外とする
+   */
+  private isPlayingGame(): boolean {
+    const games = this.store.of('gameInfo').games
+    const ownPlayerId = this.playerPluginStore.ownPlayerId
+
+    return games.getAllId().some((gameId) => {
+      const game = games.get(gameId)
+      if (game === undefined || game.gameState === 'host') return false
+      return game.isJoined || game.joinedPlayerIds.includes(ownPlayerId)
+    })
+  }
+
+  /**
    * 自プレイヤーのリアクション要求を処理する。連打を抑えつつ、自分の頭上に表示して他プレイヤーへ送信する
    */
   private onRequestReaction(ev: RequestReactionEvent): void {
+    if (ev.source === 'key' && this.isPlayingGame()) return
+
     const now = Date.now()
     if (now - this.lastRequestedAt < REACTION_COOLDOWN_MS) return
     this.lastRequestedAt = now

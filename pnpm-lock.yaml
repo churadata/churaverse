@@ -1788,6 +1788,9 @@ importers:
       '@churaverse/core-ui-plugin-client':
         specifier: workspace:*
         version: link:../coreUiPlugin
+      '@churaverse/game-plugin-client':
+        specifier: workspace:*
+        version: link:../gamePlugin
       '@churaverse/keyboard-plugin-client':
         specifier: workspace:*
         version: link:../keyboardPlugin

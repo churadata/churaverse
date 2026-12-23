@@ -1,58 +1,82 @@
 name: EKS preview cleanup
 
-# preview ラベルを外した時と、preview ラベルの付いた PR を閉じた(マージを含む)時に、
-# eks-preview.yml が置いた preview/pr-<PR番号> ブランチを消す。環境そのものは ApplicationSet が消す。
+# eks-preview.yml が置いた preview/pr-<PR番号> ブランチのうち、PR が閉じているか、
+# preview ラベルが外れているものを消す。環境そのものは ApplicationSet がラベルを見て消す。
 #
-# pull_request ではなく pull_request_target にするのは、コンフリクト中の PR でも動かすため
-# (pull_request のワークフローはコンフリクト中は動かず、ブランチが残る)。
-# pull_request_target は main のワークフローとシークレットで動くため、PR のコードは checkout も実行もしない。
-# fork の PR にはこのブランチができないので対象にしない。
+# - preview ラベルを外した時・preview ラベルの付いた PR を閉じた時: すぐに消す。進行中のビルドも止める。
+# - main への push と手動実行: 残っているものをまとめて消す。
+#   pull_request のワークフローはコンフリクト中の PR では動かないため、その時に残ったブランチはここで消える。
+#
+# pull_request_target は公開リポジトリでは既定で使えず、使うには Actions のポリシーを緩める必要があるため使わない。
 
 on:
-  pull_request_target:
+  pull_request:
     branches:
       - main
     types:
       - unlabeled
       - closed
+  push:
+    branches:
+      - main
+  workflow_dispatch:
 
 concurrency:
-  # eks-preview.yml のビルドと同じグループにして、進行中のビルドを止める。
-  # 何もしない実行は別グループにして、進行中のビルドを止めないようにする
+  # ラベルを外した時と閉じた時は eks-preview.yml のビルドと同じグループにして、進行中のビルドを止める。
+  # それ以外は別グループにして、進行中のビルドを止めないようにする
   group: >-
     ${{
-    ((github.event.action == 'unlabeled' && github.event.label.name == 'preview') ||
-     (github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'preview')))
+    (github.event_name == 'pull_request' &&
+     ((github.event.action == 'unlabeled' && github.event.label.name == 'preview') ||
+      (github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'preview'))))
     && format('eks-preview-{0}', github.event.pull_request.number)
-    || format('eks-preview-{0}-skip-{1}', github.event.pull_request.number, github.run_id) }}
+    || format('eks-preview-cleanup-{0}', github.run_id) }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   cleanup:
+    # fork の PR にはこのブランチができず、シークレットも渡らないため対象にしない
     if: >-
       github.repository == 'churadata/churaverse' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      ((github.event.action == 'unlabeled' && github.event.label.name == 'preview') ||
-       (github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'preview')))
+      (github.event_name != 'pull_request' ||
+       (github.event.pull_request.head.repo.full_name == github.repository &&
+        ((github.event.action == 'unlabeled' && github.event.label.name == 'preview') ||
+         (github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'preview')))))
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     steps:
+      # PR のコードは使わないため main を checkout する。ブランチを作った eks-preview.yml と同じデプロイキーで消す
       - name: checkout repository
         uses: actions/checkout@v7
         with:
           ref: main
           ssh-key: ${{ secrets.DEVELOP_DEPLOY_KEY }}
-      # ブランチを作った eks-preview.yml と同じデプロイキーで消す
-      - name: delete preview branch
+      - name: delete preview branches of closed or unlabeled PRs
         run: |
-          branch="preview/pr-${PR_NUMBER}"
-          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
-            git push origin --delete "$branch"
-          else
-            echo "$branch はありません。"
-          fi
+          # git push(ssh)が標準入力を読むことがあるため、一覧を先に読み切る
+          mapfile -t refs < <(git ls-remote --heads origin 'preview/pr-*' | cut -f2)
+          for ref in "${refs[@]}"; do
+            branch="${ref#refs/heads/}"
+            number="${branch#preview/pr-}"
+            [[ "$number" =~ ^[0-9]+$ ]] || continue
+            # PR の状態を取れない時は消さない(動いている preview を壊さないため)
+            if ! info=$(gh pr view "$number" -R "$GITHUB_REPOSITORY" --json state,labels); then
+              echo "::warning::#$number の状態を取れなかったため、$branch は残します。"
+              continue
+            fi
+            if jq -e '.state == "OPEN" and any(.labels[]; .name == "preview")' <<<"$info" >/dev/null; then
+              echo "$branch: #$number は preview 中のため残します。"
+              continue
+            fi
+            # PR のマージ時は main への push の実行と重なるため、先に消されていれば失敗にしない
+            if ! git push origin --delete "$branch" && git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+              echo "::error::$branch を消せませんでした。"
+              exit 1
+            fi
+          done
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}

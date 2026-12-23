@@ -1,40 +1,45 @@
 import type { IPlayerRenderer } from '@churaverse/player-plugin-client/domain/IPlayerRenderer'
 import type { Scene } from 'phaser'
+import { REACTION_SPRITE_SHEETS } from '../domain/reactionSpriteSheet'
 import { REACTION_TYPES, type ReactionType } from '../domain/reactionType'
-import { REACTION_ICON_PATHS } from './reactionIconPaths'
+import { loadReactionAssets, REACTION_BUBBLE_TEXTURE_NAME, reactionAnimKey } from './reactionAnimations'
+import { reactionTextureName } from './reactionTextureName'
 
 /**
- * メガホンアイコン(y=-57, 高さ20なので上端は-67)がONでも隠さない高さ。
- * 画像の箱は5px重なるが、メガホン画像の上側は透明な余白なので見た目は重ならない。素材を差し替えたら要確認
+ * 吹き出し(枠)の先端が、メガホンアイコン(y=-57, 高さ20 → 上端-67)に被らない高さ。
+ * 吹き出し画像は下寄りに重心があり、この位置を中心に置くと吹き出し下端は概ね-71になる
  */
-const REACTION_ICON_Y = -78
-const REACTION_ICON_SIZE = 32
+const REACTION_CENTER_Y = -100
+const REACTION_ICON_SIZE = 42
+const BUBBLE_SIZE = 60
 const POP_DURATION_MS = 200
 const HOLD_DURATION_MS = 2000
 const FADE_DURATION_MS = 300
 
-export const reactionTextureName = (type: ReactionType): string => `player_reaction_icon_${type}`
-
 /**
- * プレイヤーの頭上にリアクションを表示するクラス
- * ポップアップ → 一定時間表示 → フェードアウトの順に動く
+ * プレイヤーの頭上に、吹き出し(枠)とリアクション本体を重ねて表示するクラス。
+ * 吹き出しごと拡大しながらポップイン → 一定時間表示 → フェードアウトの順に動く。
+ * スプライトシート設定があるリアクションは、本体側でさらにそのアニメーションを再生する
  */
 export class PlayerReactionIcon {
-  private readonly image: Phaser.GameObjects.Image
+  private readonly container: Phaser.GameObjects.Container
+  private readonly bubble: Phaser.GameObjects.Image
+  private readonly icon: Phaser.GameObjects.Sprite
   private tween?: Phaser.Tweens.Tween
 
   public constructor(
     private readonly scene: Scene,
     playerRenderer: IPlayerRenderer
   ) {
-    this.image = scene.add.image(0, REACTION_ICON_Y, reactionTextureName(REACTION_TYPES[0])).setAlpha(0)
-    playerRenderer.addToPlayerFrontContainer(this.image)
+    this.bubble = scene.add.image(0, 0, REACTION_BUBBLE_TEXTURE_NAME)
+    this.bubble.setScale(BUBBLE_SIZE / this.bubble.width)
+    this.icon = scene.add.sprite(0, 0, reactionTextureName(REACTION_TYPES[0]))
+    this.container = scene.add.container(0, REACTION_CENTER_Y, [this.bubble, this.icon]).setAlpha(0)
+    playerRenderer.addToPlayerFrontContainer(this.container)
   }
 
   public static loadAssets(scene: Scene): void {
-    for (const type of REACTION_TYPES) {
-      scene.load.image(reactionTextureName(type), REACTION_ICON_PATHS[type])
-    }
+    loadReactionAssets(scene)
   }
 
   /**
@@ -42,19 +47,23 @@ export class PlayerReactionIcon {
    */
   public show(type: ReactionType): void {
     this.tween?.stop()
+    this.icon.anims.stop()
 
-    this.image.setTexture(reactionTextureName(type))
-    const scale = REACTION_ICON_SIZE / this.image.width
-    this.image.setScale(0).setAlpha(1)
+    this.icon.setTexture(reactionTextureName(type), 0)
+    this.icon.setScale(REACTION_ICON_SIZE / this.icon.width)
 
+    const sheet = REACTION_SPRITE_SHEETS[type]
+    if (sheet !== undefined) this.icon.play(reactionAnimKey(type))
+
+    this.container.setAlpha(1).setScale(0)
     this.tween = this.scene.tweens.add({
-      targets: this.image,
-      scale,
+      targets: this.container,
+      scale: 1,
       duration: POP_DURATION_MS,
       ease: 'Back.easeOut',
       onComplete: () => {
         this.tween = this.scene.tweens.add({
-          targets: this.image,
+          targets: this.container,
           alpha: 0,
           delay: HOLD_DURATION_MS,
           duration: FADE_DURATION_MS,
@@ -65,6 +74,6 @@ export class PlayerReactionIcon {
 
   public destroy(): void {
     this.tween?.stop()
-    this.image.destroy()
+    this.container.destroy()
   }
 }

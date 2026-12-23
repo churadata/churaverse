@@ -1,6 +1,6 @@
 import type { JSXFunc } from 'churaverse-engine-client'
 import { REACTION_LABELS, REACTION_TYPES } from '../../../domain/reactionType'
-import { REACTION_ICON_PATHS } from '../../reactionIconPaths'
+import { REACTION_PALETTE_ICON_PATHS } from '../../reactionPaletteIconPaths'
 import { REACTION_PALETTE_ID, reactionButtonId } from '../reactionPaletteIds'
 import style from './ReactionPaletteComponent.module.scss'
 
@@ -15,7 +15,7 @@ export const ReactionPaletteComponent: JSXFunc = () => {
           title={REACTION_LABELS[type]}
           key={type}
         >
-          <img className={style.reactionImage} src={REACTION_ICON_PATHS[type]} alt={REACTION_LABELS[type]} />
+          <img className={style.reactionImage} src={REACTION_PALETTE_ICON_PATHS[type]} alt={REACTION_LABELS[type]} />
         </button>
       ))}
     </div>

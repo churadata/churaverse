@@ -1,9 +1,14 @@
 import { layerSetting } from 'churaverse-engine-client'
 import type { Scene } from 'phaser'
+import { REACTION_SPRITE_SHEETS } from '../domain/reactionSpriteSheet'
 import { REACTION_TYPES, type ReactionType } from '../domain/reactionType'
-import { reactionTextureName } from './playerReactionIcon'
+import { REACTION_BUBBLE_TEXTURE_NAME, reactionAnimKey } from './reactionAnimations'
+import { reactionTextureName } from './reactionTextureName'
 
-const INDICATOR_ICON_SIZE = 40
+const INDICATOR_ICON_SIZE = 50
+const INDICATOR_BUBBLE_SIZE = 70
+/** 吹き出し(枠)の下端(中心から約34px)より少し下に名前を出す */
+const NAME_TEXT_Y = 37
 const NAME_FONT_SIZE = '14px'
 const NAME_FONT_FAMILY =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif'
@@ -19,9 +24,9 @@ const VISIBLE_MARGIN = { left: 30, right: 30, top: 100, bottom: 30 } as const
 
 /**
  * インジケーターを置く範囲の、画面端からの余白(px)。
- * 下側は画像の下に出る名前の分、左右は名前の幅の分を確保する
+ * 下側は吹き出しの下に出る名前の分、左右は名前の幅の分を確保する
  */
-const PLACEMENT_MARGIN = { left: 40, right: 40, top: 30, bottom: 45 } as const
+const PLACEMENT_MARGIN = { left: 45, right: 45, top: 30, bottom: 62 } as const
 
 export interface ScreenEdgeLocation {
   /** 画面座標。画面外なら画面端の近くに射影した位置 */
@@ -67,24 +72,30 @@ export function locateOnScreenEdge(scene: Scene, worldX: number, worldY: number)
 }
 
 /**
- * 画面外のプレイヤーのリアクションを、画面端にリアクション画像＋名前で知らせる。1プレイヤーにつき1個
+ * 画面外のプレイヤーのリアクションを、画面端に吹き出し(枠)＋リアクション本体＋名前で知らせる。1プレイヤーにつき1個
  */
 export class OffscreenReactionIndicator {
   private readonly container: Phaser.GameObjects.Container
-  private readonly image: Phaser.GameObjects.Image
+  private readonly bubble: Phaser.GameObjects.Image
+  private readonly icon: Phaser.GameObjects.Sprite
   private readonly nameText: Phaser.GameObjects.Text
   private tween?: Phaser.Tweens.Tween
   private _isShowing = false
   private _shownAt = 0
 
   public constructor(private readonly scene: Scene) {
-    this.image = scene.add.image(0, 0, reactionTextureName(REACTION_TYPES[0]))
+    this.bubble = scene.add.image(0, 0, REACTION_BUBBLE_TEXTURE_NAME)
+    this.bubble.setScale(INDICATOR_BUBBLE_SIZE / this.bubble.width)
+    this.icon = scene.add.sprite(0, 0, reactionTextureName(REACTION_TYPES[0]))
     this.nameText = scene.add
-      .text(0, INDICATOR_ICON_SIZE / 2 + 2, '', { fontSize: NAME_FONT_SIZE })
+      .text(0, NAME_TEXT_Y, '', { fontSize: NAME_FONT_SIZE })
       .setFontFamily(NAME_FONT_FAMILY)
       .setOrigin(0.5, 0)
       .setStroke('#505050', 4)
-    this.container = scene.add.container(0, 0, [this.image, this.nameText]).setScrollFactor(0).setVisible(false)
+    this.container = scene.add
+      .container(0, 0, [this.bubble, this.icon, this.nameText])
+      .setScrollFactor(0)
+      .setVisible(false)
     layerSetting(this.container, 'UI')
   }
 
@@ -108,9 +119,14 @@ export class OffscreenReactionIndicator {
    */
   public show(type: ReactionType, playerName: string): void {
     this.tween?.stop()
+    this.icon.anims.stop()
 
-    this.image.setTexture(reactionTextureName(type))
-    this.image.setScale(INDICATOR_ICON_SIZE / this.image.width)
+    this.icon.setTexture(reactionTextureName(type), 0)
+    this.icon.setScale(INDICATOR_ICON_SIZE / this.icon.width)
+
+    const sheet = REACTION_SPRITE_SHEETS[type]
+    if (sheet !== undefined) this.icon.play(reactionAnimKey(type))
+
     this.nameText.setText(playerName)
     this.container.setVisible(true).setAlpha(1).setScale(0)
     this._isShowing = true

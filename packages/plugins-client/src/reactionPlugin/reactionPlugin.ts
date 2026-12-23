@@ -24,6 +24,7 @@ import type { ReactionPluginStore } from './store/defReactionPluginStore'
 import { initReactionPluginStore } from './store/initReactionPluginStore'
 import { locateOnScreenEdge, OffscreenReactionIndicator } from './ui/offscreenReactionIndicator'
 import { PlayerReactionIcon } from './ui/playerReactionIcon'
+import { ensureReactionAnimsCreated } from './ui/reactionAnimations'
 import { ReactionPalette } from './ui/reactionPalette/reactionPalette'
 
 /** 自プレイヤーが連続でリアクションを出せる間隔(ms) */
@@ -77,6 +78,9 @@ export class ReactionPlugin extends BasePlugin<IMainScene> {
     this.playerPluginStore = this.store.of('playerPlugin')
     this.networkStore = this.store.of('networkPlugin')
     this.keyboardStore = this.store.of('keyboardPlugin')
+
+    // このタイミングではphaserLoadAssetsで積んだ読み込みが完了しているため、スプライトシートのフレーム数を参照できる
+    if (this.scene !== undefined) ensureReactionAnimsCreated(this.scene)
   }
 
   private start(_ev: StartEvent): void {

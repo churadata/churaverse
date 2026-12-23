@@ -1,0 +1,45 @@
+{
+  "name": "@churaverse/reaction-plugin-client",
+  "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/churadata/churaverse-plugins.git",
+    "directory": "packages/plugins-client/src/reactionPlugin"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "tsc && node ../../../../scripts/build-assets.mjs",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsc --watch"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "@types/uuid": "^9.0.8",
+    "sass": "^1.101.0",
+    "tiled-types": "^1.3.0",
+    "tsc-alias": "^1.8.17"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@churaverse/core-ui-plugin-client": "workspace:*",
+    "@churaverse/keyboard-plugin-client": "workspace:*",
+    "@churaverse/network-plugin-client": "workspace:*",
+    "@churaverse/player-plugin-client": "workspace:*",
+    "churaverse-engine-client": "workspace:*",
+    "phaser": "^3.80.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

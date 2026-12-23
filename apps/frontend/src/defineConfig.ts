@@ -36,6 +36,7 @@ import { NetworkPlugin } from '@churaverse/network-plugin-client'
 import { PlayerListPlugin } from '@churaverse/player-list-plugin-client'
 import { PlayerPlugin } from '@churaverse/player-plugin-client'
 import { PopUpScreenListPlugin } from '@churaverse/popup-screen-list-plugin-client'
+import { ReactionPlugin } from '@churaverse/reaction-plugin-client'
 import { ScreenSharePlugin } from '@churaverse/screen-share-plugin-client'
 import { SharkPlugin } from '@churaverse/shark-plugin-client'
 import { SynchroBreakPlugin } from '@churaverse/synchro-break-plugin-client'
@@ -77,6 +78,7 @@ export function defineConfig(): void {
         PlayerListPlugin,
         KickPlugin,
         VoiceChatPlugin,
+        ReactionPlugin,
         PopUpScreenListPlugin,
         CameraVideoChatPlugin,
         GamePlugin,

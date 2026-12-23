@@ -12,7 +12,7 @@ export class ReactionPaletteIcon extends TopBarIconRenderer {
       inactiveIconImgPath: REACTION_BUTTON_ICON,
       onClick,
       isActive: false,
-      order: 175,
+      order: 50,
     })
 
     iconContainer.addIcon(this)

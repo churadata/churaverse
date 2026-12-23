@@ -1,0 +1,58 @@
+name: EKS preview cleanup
+
+# preview ラベルを外した時と、preview ラベルの付いた PR を閉じた(マージを含む)時に、
+# eks-preview.yml が置いた preview/pr-<PR番号> ブランチを消す。環境そのものは ApplicationSet が消す。
+#
+# pull_request ではなく pull_request_target にするのは、コンフリクト中の PR でも動かすため
+# (pull_request のワークフローはコンフリクト中は動かず、ブランチが残る)。
+# pull_request_target は main のワークフローとシークレットで動くため、PR のコードは checkout も実行もしない。
+# fork の PR にはこのブランチができないので対象にしない。
+
+on:
+  pull_request_target:
+    branches:
+      - main
+    types:
+      - unlabeled
+      - closed
+
+concurrency:
+  # eks-preview.yml のビルドと同じグループにして、進行中のビルドを止める。
+  # 何もしない実行は別グループにして、進行中のビルドを止めないようにする
+  group: >-
+    ${{
+    ((github.event.action == 'unlabeled' && github.event.label.name == 'preview') ||
+     (github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'preview')))
+    && format('eks-preview-{0}', github.event.pull_request.number)
+    || format('eks-preview-{0}-skip-{1}', github.event.pull_request.number, github.run_id) }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    if: >-
+      github.repository == 'churadata/churaverse' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      ((github.event.action == 'unlabeled' && github.event.label.name == 'preview') ||
+       (github.event.action == 'closed' && contains(github.event.pull_request.labels.*.name, 'preview')))
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          ssh-key: ${{ secrets.DEVELOP_DEPLOY_KEY }}
+      # ブランチを作った eks-preview.yml と同じデプロイキーで消す
+      - name: delete preview branch
+        run: |
+          branch="preview/pr-${PR_NUMBER}"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            git push origin --delete "$branch"
+          else
+            echo "$branch はありません。"
+          fi
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}

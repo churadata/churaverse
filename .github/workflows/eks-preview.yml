@@ -1,10 +1,15 @@
 name: EKS preview
 
 # preview ラベルの付いた PR のイメージをビルドし、pr-<PR番号>-<UNIX時刻10桁>-<head SHA 先頭8文字> のタグを付ける。
-# 環境そのものはデプロイ側の ApplicationSet が作り、Image Updater がこのタグを見つけて
-# preview 環境のイメージを書き換える。
-# ラベルを外すか PR を閉じると環境は ApplicationSet が消すため、削除用のジョブは無い。
-# ラベルを付けられるのは triage 以上の権限を持つメンバーだけ。fork からの PR は対象外。
+# ビルドが通ったら、PR の head を preview/pr-<PR番号> ブランチに置く。
+# 環境そのものはデプロイ側の ApplicationSet が作り、Chart はこのブランチから読む。
+# Image Updater がタグを見つけて、preview 環境のイメージを書き換える。
+#
+# Chart を PR の head から直接読まないのは、fork の PR を除くため。ApplicationSet は fork かどうかを
+# 区別できず、fork の PR にラベルが付くと、その後 fork に push された Chart がクラスタに入ってしまう。
+# preview/pr-<番号> を作るのはこのワークフローだけで、fork の PR では動かないため、fork の Chart は入らない。
+# ラベルを外すか PR を閉じた時のブランチの削除は eks-preview-cleanup.yml が行う(環境は ApplicationSet が消す)。
+# ラベルを付けられるのは triage 以上の権限を持つメンバーだけ。
 
 on:
   pull_request:
@@ -18,7 +23,8 @@ on:
 
 concurrency:
   # 同じ PR に続けて push された場合は最後の1回だけビルドすれば足りる。
-  # ビルドしない実行(下の if で飛ばされるもの)は別グループにして、進行中のビルドを止めないようにする
+  # ビルドしない実行(下の if で飛ばされるもの)は別グループにして、進行中のビルドを止めないようにする。
+  # eks-preview-cleanup.yml も同じグループ名を使い、ラベルを外した時に進行中のビルドを止める
   group: >-
     eks-preview-${{ github.event.pull_request.number }}${{
     (!contains(github.event.pull_request.labels.*.name, 'preview') ||
@@ -89,3 +95,23 @@ jobs:
                 `preview ラベルを外すか、PR を閉じると環境は削除されます。`,
               ].join('\n'),
             })
+
+  # Chart を置くジョブ。PR のコードは checkout するだけで実行しないため、書き込みのできるデプロイキーはここでだけ渡す
+  chart:
+    needs: images
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          ssh-key: ${{ secrets.DEVELOP_DEPLOY_KEY }}
+      # GITHUB_TOKEN ではワークフローファイルの変更を含む push が拒否されるため、デプロイキーで push する
+      - name: push PR head to preview branch
+        run: git push --force origin "${HEAD_SHA}:refs/heads/preview/pr-${PR_NUMBER}"
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+

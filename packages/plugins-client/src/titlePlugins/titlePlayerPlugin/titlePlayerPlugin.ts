@@ -14,6 +14,7 @@ import {
   BasePlugin,
   Direction,
   type IMainScene,
+  type IMeetingScene,
   type InitEvent,
   type ITitleScene,
   type PhaserLoadAssets,
@@ -129,7 +130,7 @@ export class TitlePlayerPlugin extends BasePlugin<ITitleScene> {
   }
 
   private willSceneTransition(ev: WillSceneTransitionEvent<ITitleScene, Scenes>): void {
-    if (ev.to !== 'MainScene') return
+    if (ev.to !== 'MainScene' && ev.to !== 'MeetingScene') return
     // 遷移先にplayerのインスタンスをownPlayerをキーとして渡す
     // ev.sceneDataTransporter.push<IMainScene, 'ownPlayer'>('ownPlayer', this.ownPlayer)
 
@@ -144,7 +145,11 @@ export class TitlePlayerPlugin extends BasePlugin<ITitleScene> {
       this.ownPlayer.role,
       this.ownPlayer.spawnTime
     )
-    ev.sceneDataTransporter.push<IMainScene, 'ownPlayer'>('ownPlayer', player)
+    if (ev.to === 'MainScene') {
+      ev.sceneDataTransporter.push<IMainScene, 'ownPlayer'>('ownPlayer', player)
+    } else {
+      ev.sceneDataTransporter.push<IMeetingScene, 'ownPlayer'>('ownPlayer', player)
+    }
   }
 
   private onTitlePlayerListReceived(ev: TitlePlayerListReceivedEvent): void {

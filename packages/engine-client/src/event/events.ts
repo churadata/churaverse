@@ -1,4 +1,5 @@
 import type { IMainScene } from '../scene/IScene/IMainScene'
+import type { IMeetingScene } from '../scene/IScene/IMeetingScene'
 import type { ITitleScene } from '../scene/IScene/ITitleScene'
 import type { Scenes } from '../scene/types'
 import type { KnownKeyOf } from '../utilTypes/knownKeyOf'
@@ -15,10 +16,19 @@ export interface CVTitleEventMap {}
  */
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
 export interface CVMainEventMap {}
+
+/**
+ * MeetingSceneのEvent
+ */
+// eslint-disable-next-line @typescript-eslint/no-empty-interface
+export interface CVMeetingEventMap {}
+
 export type CVEventMap<Scene extends Scenes> = Scene extends ITitleScene
   ? CVTitleEventMap & { [type: string]: CVEvent<ITitleScene> }
   : Scene extends IMainScene
     ? CVMainEventMap & { [type: string]: CVEvent<IMainScene> }
-    : never
+    : Scene extends IMeetingScene
+      ? CVMeetingEventMap & { [type: string]: CVEvent<IMeetingScene> }
+      : never
 
 export type CVEventType<Scene extends Scenes> = KnownKeyOf<CVEventMap<Scene>>

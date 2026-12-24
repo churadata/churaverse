@@ -1,9 +1,10 @@
 import type { PlayerRole } from '@churaverse/shared-types-client'
 import type { TransitionPluginStore } from '@churaverse/transition-plugin-client'
-import { createUIContainer, DomManager, type IEventBus, type ITitleScene, type Store } from 'churaverse-engine-client'
+import { createUIContainer, DomManager, type ITitleScene, type SceneName, type Store } from 'churaverse-engine-client'
 import type { GameObjects, Scene } from 'phaser'
 import type { TitlePlayerPluginStore } from '../../titlePlayerPlugin/store/defTitlePlayerPlugin'
 import type { IJoinButtonRenderer } from '../domain/IJoinButtonRenderer'
+import type { GameModeSelectorRenderer } from './gameModeSelectorRenderer'
 
 const BUTTON_COLOR = {
   /* eslint-disable */
@@ -20,7 +21,7 @@ const ADMIN_BUTTON_COLOR = {
 }
 
 /**
- * MainSceneに遷移するためのボタン. Titleで表示される
+ * ゲームモードの選択に応じてMainSceneまたはMeetingSceneに遷移するためのボタン. Titleで表示される
  */
 export class JoinButtonRenderer implements IJoinButtonRenderer {
   private readonly joinButton: GameObjects.Text
@@ -28,14 +29,12 @@ export class JoinButtonRenderer implements IJoinButtonRenderer {
   private joinButtonColor = BUTTON_COLOR
   private readonly titlePlayerPluginStore: TitlePlayerPluginStore
   private readonly transitionPluginStore: TransitionPluginStore<ITitleScene>
+  private readonly gameModeSelectorRenderer: GameModeSelectorRenderer
 
-  public constructor(
-    scene: Scene,
-    store: Store<ITitleScene>,
-    readonly _eventBus: IEventBus<ITitleScene>
-  ) {
+  public constructor(scene: Scene, store: Store<ITitleScene>, gameModeSelectorRenderer: GameModeSelectorRenderer) {
     this.titlePlayerPluginStore = store.of('titlePlayerPlugin')
     this.transitionPluginStore = store.of('transitionPlugin')
+    this.gameModeSelectorRenderer = gameModeSelectorRenderer
 
     const buttonWidth = 40
     const buttonHeight = 20
@@ -84,6 +83,11 @@ export class JoinButtonRenderer implements IJoinButtonRenderer {
     this.joinButton.setStyle({ backgroundColor: this.joinButtonColor.DEFAULT_COLOR })
   }
 
+  /** ポータルからの自動参加 */
+  public autoJoin(): void {
+    this.onClick()
+  }
+
   /** buttonが押されたときの動作 */
   private onClick(): void {
     const errors = this.titlePlayerPluginStore.titleNameFieldRenderer.validate()
@@ -95,9 +99,10 @@ export class JoinButtonRenderer implements IJoinButtonRenderer {
       // 処理が重複しないように処理中はボタンを押せないようにロック
       this.joinButton.disableInteractive()
 
-      // MainSceneに遷移
+      const targetScene: SceneName = this.gameModeSelectorRenderer.isGameModeEnabled() ? 'MainScene' : 'MeetingScene'
+
       DomManager.removeAll()
-      this.transitionPluginStore.transitionManager.transitionTo('MainScene')
+      this.transitionPluginStore.transitionManager.transitionTo(targetScene)
     }
   }
 }

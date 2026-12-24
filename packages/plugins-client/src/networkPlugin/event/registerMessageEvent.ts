@@ -1,4 +1,4 @@
-import { CVEvent, type IMainScene, type ITitleScene, type Scenes } from 'churaverse-engine-client'
+import { CVEvent, type IMainScene, type IMeetingScene, type ITitleScene, type Scenes } from 'churaverse-engine-client'
 import type { IMessageRegister } from '../interface/IMessageRegister'
 
 /**
@@ -16,5 +16,8 @@ declare module 'churaverse-engine-client' {
   }
   export interface CVTitleEventMap {
     registerMessage: RegisterMessageEvent<ITitleScene>
+  }
+  export interface CVMeetingEventMap {
+    registerMessage: RegisterMessageEvent<IMeetingScene>
   }
 }

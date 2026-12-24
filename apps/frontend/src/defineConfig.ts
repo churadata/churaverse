@@ -32,6 +32,7 @@ import { GroundScreenPlugin } from '@churaverse/ground-screen-plugin-client'
 import { KeyboardPlugin } from '@churaverse/keyboard-plugin-client'
 import { KickPlugin } from '@churaverse/kick-plugin-client'
 import { MapPlugin } from '@churaverse/map-plugin-client'
+import { MeetingCoreUiPlugin, MeetingSessionPlugin } from '@churaverse/meeting-plugin-client'
 import { NetworkPlugin } from '@churaverse/network-plugin-client'
 import { PlayerListPlugin } from '@churaverse/player-list-plugin-client'
 import { PlayerPlugin } from '@churaverse/player-plugin-client'
@@ -90,6 +91,14 @@ export function defineConfig(): void {
         TitlePlayerPlugin,
         TitleCoreUiPlugin,
         VersionDisplayPlugin,
+      ],
+      MeetingScene: [
+        TransitionPlugin,
+        NetworkPlugin,
+        DataPersistencePlugin,
+        KeyboardPlugin,
+        MeetingCoreUiPlugin,
+        MeetingSessionPlugin,
       ],
     },
   }

@@ -212,6 +212,9 @@ importers:
       '@churaverse/map-plugin-client':
         specifier: workspace:*
         version: link:../../packages/plugins-client/src/mapPlugin
+      '@churaverse/meeting-plugin-client':
+        specifier: workspace:*
+        version: link:../../packages/plugins-client/src/meetingPlugins
       '@churaverse/network-plugin-client':
         specifier: workspace:*
         version: link:../../packages/plugins-client/src/networkPlugin
@@ -1592,6 +1595,37 @@ importers:
         specifier: ^1.9.8
         version: 1.9.8
 
+  packages/plugins-client/src/livekit:
+    dependencies:
+      churaverse-engine-client:
+        specifier: workspace:*
+        version: link:../../../engine-client
+      livekit-client:
+        specifier: ^2.15.6
+        version: 2.23.0(@types/dom-mediacapture-record@1.0.22)
+    devDependencies:
+      '@types/node':
+        specifier: ^20.11.27
+        version: 20.19.43
+      '@types/react':
+        specifier: ^18.2.55
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ^18.2.18
+        version: 18.3.7(@types/react@18.3.31)
+      '@types/uuid':
+        specifier: ^9.0.8
+        version: 9.0.8
+      sass:
+        specifier: ^1.70.0
+        version: 1.105.2
+      tiled-types:
+        specifier: ^1.3.0
+        version: 1.3.0
+      tsc-alias:
+        specifier: ^1.8.8
+        version: 1.9.8
+
   packages/plugins-client/src/mapPlugin:
     dependencies:
       '@churaverse/core-ui-plugin-client':
@@ -1630,6 +1664,46 @@ importers:
         version: 1.3.0
       tsc-alias:
         specifier: ^1.9.8
+        version: 1.9.8
+
+  packages/plugins-client/src/meetingPlugins:
+    dependencies:
+      '@churaverse/livekit-client':
+        specifier: workspace:*
+        version: link:../livekit
+      '@churaverse/player-plugin-client':
+        specifier: workspace:*
+        version: link:../playerPlugin
+      '@churaverse/transition-plugin-client':
+        specifier: workspace:*
+        version: link:../transitionPlugin
+      churaverse-engine-client:
+        specifier: workspace:*
+        version: link:../../../engine-client
+      livekit-client:
+        specifier: ^2.15.6
+        version: 2.23.0(@types/dom-mediacapture-record@1.0.22)
+    devDependencies:
+      '@types/node':
+        specifier: ^20.11.27
+        version: 20.19.43
+      '@types/react':
+        specifier: ^18.2.55
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ^18.2.18
+        version: 18.3.7(@types/react@18.3.31)
+      '@types/uuid':
+        specifier: ^9.0.8
+        version: 9.0.8
+      sass:
+        specifier: ^1.70.0
+        version: 1.105.2
+      tiled-types:
+        specifier: ^1.3.0
+        version: 1.3.0
+      tsc-alias:
+        specifier: ^1.8.8
         version: 1.9.8
 
   packages/plugins-client/src/networkPlugin:
@@ -2062,9 +2136,15 @@ importers:
       '@churaverse/data-persistence-plugin-client':
         specifier: workspace:*
         version: link:../dataPersistencePlugin
+      '@churaverse/livekit-client':
+        specifier: workspace:*
+        version: link:../livekit
       '@churaverse/player-plugin-client':
         specifier: workspace:*
         version: link:../playerPlugin
+      '@churaverse/text-chat-plugin-client':
+        specifier: workspace:*
+        version: link:../textChatPlugin
       '@churaverse/transition-plugin-client':
         specifier: workspace:*
         version: link:../transitionPlugin
@@ -3541,11 +3621,17 @@ packages:
   '@types/json-schema@7.0.15':
     resolution: {integrity: sha512-5+fP8P8MFNC+AyZCDxrB2pkZFPGzqQWUzpSeuuVLvm8VMcorNYavBqoFcxK8bQz4Qsbn4oUEEem4wDLfcysGHA==}
 
+  '@types/node@20.19.43':
+    resolution: {integrity: sha512-6oYBAi5ikg4Pl+kGsoYtawUMBT2zZMCvPNF7pVLnHZfd1zf38DRiWn/gT01RYCdUqkv7Fhr+C9ot4/tb+2sVvA==}
+
   '@types/node@24.13.2':
     resolution: {integrity: sha512-fRa09kZTgu8o71KFcDjUFuc7F+dEbZYZmkI0mg5YBTRs0yMKjYHsq/c0urDKeDb+D5qVgXOdFcuu+DZPKOITwA==}
 
   '@types/node@26.0.1':
     resolution: {integrity: sha512-fc3KiUoBt6kie0N9bIW3E47vZsuaMf0PM2AaUpLCLT0s/LvX1nxAim6Fc049cNxODPpGm6qRAuUOB86SkRuPQw==}
+
+  '@types/prop-types@15.7.15':
+    resolution: {integrity: sha512-F6bEyamV9jKGAFBEmlQnesRPGOQqS2+Uwi0Em15xenOxHaf2hv6L8YCVn3rPdPJOiJfPiCnLIRyvwVaqMY3MIw==}
 
   '@types/qs@6.15.0':
     resolution: {integrity: sha512-JawvT8iBVWpzTrz3EGw9BTQFg3BQNmwERdKE22vlTxawwtbyUSlMppvZYKLZzB5zgACXdXxbD3m1bXaMqP/9ow==}
@@ -3553,10 +3639,18 @@ packages:
   '@types/range-parser@1.2.7':
     resolution: {integrity: sha512-hKormJbkJqzQGhziax5PItDUTMAM9uE2XXQmM37dyd4hVM+5aVl7oVxMVUiVQn2oCQFN/LKCZdvSM0pFRqbSmQ==}
 
+  '@types/react-dom@18.3.7':
+    resolution: {integrity: sha512-MEe3UeoENYVFXzoXEWsvcpg6ZvlrFNlOQ7EOsvhI3CfAXwzPfO8Qwuxd40nepsYKqyyVQnTdEfv68q91yLcKrQ==}
+    peerDependencies:
+      '@types/react': ^18.0.0
+
   '@types/react-dom@19.3.0':
     resolution: {integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==}
     peerDependencies:
       '@types/react': ^19.3.0
+
+  '@types/react@18.3.31':
+    resolution: {integrity: sha512-vfEqpXTvwT91yhmwdfouStN2hSKwTvyRs8qpLfADyrq/kxDw0hZM7Wk9Ug1FELj8hIby+S/+kQCSRFF32nv2Qw==}
 
   '@types/react@19.3.0':
     resolution: {integrity: sha512-N0rFCuH9YoxG9/m61l9MfpJKfmLOVU0em7ipIz6TRgSSkvReLB9vL85GB+yr8Bs5leqpvg96JSwF4ZS1s4viQg==}
@@ -3566,6 +3660,9 @@ packages:
 
   '@types/serve-static@2.2.0':
     resolution: {integrity: sha512-8mam4H1NHLtu7nmtalF7eyBH14QyOASmcxHhSfEoRyr0nP/YdoesEtU+uSRvMe96TW/HPTtkoKqQLl53N7UXMQ==}
+
+  '@types/uuid@9.0.8':
+    resolution: {integrity: sha512-jg+97EGIcY9AGHJJRaaPVgetKDsrTgbRjQ5Msgjh/DQKEFl0DtyRr/VCOyD1T2R1MNeWPK/u7JoGhlDZnKBAfA==}
 
   '@types/ws@8.18.2':
     resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
@@ -5181,6 +5278,9 @@ packages:
   uncrypto@0.1.3:
     resolution: {integrity: sha512-Ql87qFHB3s/De2ClA9e0gsnS6zXG27SkTiSJwjCc9MebbfapQfuPzumMIUMi38ezPZVNFcHI9sUIepeQfw8J8Q==}
 
+  undici-types@6.21.0:
+    resolution: {integrity: sha512-iwDZqg0QAGrg9Rav5H4n0M64c3mkR59cJ6wQp+7C4nI0gsmExaedaYLNO44eT4AtBBwjbTiGPMlt2Md0T9H9JQ==}
+
   undici-types@7.18.2:
     resolution: {integrity: sha512-AsuCzffGHJybSaRrmr5eHr81mwJU3kjw6M+uprWvCXiNeN9SOGwQ3Jn8jb8m3Z6izVgknn1R0FTCEAP2QrLY/w==}
 
@@ -6153,6 +6253,10 @@ snapshots:
 
   '@types/json-schema@7.0.15': {}
 
+  '@types/node@20.19.43':
+    dependencies:
+      undici-types: 6.21.0
+
   '@types/node@24.13.2':
     dependencies:
       undici-types: 7.18.2
@@ -6162,13 +6266,24 @@ snapshots:
       undici-types: 8.3.0
     optional: true
 
+  '@types/prop-types@15.7.15': {}
+
   '@types/qs@6.15.0': {}
 
   '@types/range-parser@1.2.7': {}
 
+  '@types/react-dom@18.3.7(@types/react@18.3.31)':
+    dependencies:
+      '@types/react': 18.3.31
+
   '@types/react-dom@19.3.0(@types/react@19.3.0)':
     dependencies:
       '@types/react': 19.3.0
+
+  '@types/react@18.3.31':
+    dependencies:
+      '@types/prop-types': 15.7.15
+      csstype: 3.2.3
 
   '@types/react@19.3.0':
     dependencies:
@@ -6182,6 +6297,8 @@ snapshots:
     dependencies:
       '@types/http-errors': 2.0.5
       '@types/node': 24.13.2
+
+  '@types/uuid@9.0.8': {}
 
   '@types/ws@8.18.2':
     dependencies:
@@ -7840,6 +7957,8 @@ snapshots:
   ufo@1.6.4: {}
 
   uncrypto@0.1.3: {}
+
+  undici-types@6.21.0: {}
 
   undici-types@7.18.2: {}
 

@@ -14,6 +14,7 @@ export interface CVTitleEventMap {}
  */
 // eslint-disable-next-line @typescript-eslint/no-empty-interface
 export interface CVMainEventMap {}
+
 export type CVEventMap<Scene extends Scenes> = Scene extends ITitleScene
   ? CVTitleEventMap & { [type: string]: CVEvent<ITitleScene> }
   : Scene extends IMainScene

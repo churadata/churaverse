@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/churadata/churaverse-plugins.git",
+    "url": "https://github.com/churadata/churaverse.git",
     "directory": "packages/plugins-client/src/livekit"
   },
   "type": "module",

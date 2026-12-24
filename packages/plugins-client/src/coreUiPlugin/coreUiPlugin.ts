@@ -9,6 +9,7 @@ import {
   type StartEvent,
 } from 'churaverse-engine-client'
 import type { Scene } from 'phaser'
+import { MeetingButton } from './exit/meetingButton'
 import { FocusSwitcher } from './focusSwitcher/focusSwitcher'
 import { SettingIcon } from './settingDialog/settingIcon'
 import type { CoreUiPluginStore } from './store/defCoreUiPluginStore'
@@ -60,6 +61,8 @@ export class CoreUiPlugin extends BasePlugin<IMainScene> {
       this.coreUiPluginStore.settingDialog,
       this.coreUiPluginStore.topBarIconContainer
     )
+
+    void new MeetingButton()
   }
 
   public exitOwnPlayer(): void {

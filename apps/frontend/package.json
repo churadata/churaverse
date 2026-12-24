@@ -47,6 +47,7 @@
     "@churaverse/synchro-break-plugin-client": "workspace:*",
     "@churaverse/text-chat-plugin-client": "workspace:*",
     "@churaverse/title-plugin-client": "workspace:*",
+    "@churaverse/meeting-plugin-client": "workspace:*",
     "@churaverse/transition-plugin-client": "workspace:*",
     "@churaverse/voice-chat-plugin-client": "workspace:*",
     "@churaverse/web-rtc-plugin-client": "workspace:*",

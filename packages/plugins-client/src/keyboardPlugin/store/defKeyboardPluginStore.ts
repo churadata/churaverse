@@ -1,4 +1,4 @@
-import type { IMainScene, ITitleScene, Scenes } from 'churaverse-engine-client'
+import type { IMainScene, IMeetingScene, ITitleScene, Scenes } from 'churaverse-engine-client'
 import type { IKeyActionDispatcher } from '../interface/IKeyActionDispatcher'
 import type { IKeyActionKeyCodeBinder } from '../interface/IKeyActionKeyCodeBinder'
 import type { IKeyFactorySetter } from '../interface/IKeyFactorySetter'
@@ -12,6 +12,9 @@ declare module 'churaverse-engine-client' {
 
   export interface StoreInTitle {
     keyboardPlugin: KeyboardPluginStore<ITitleScene>
+  }
+  export interface StoreInMeeting {
+    keyboardPlugin: KeyboardPluginStore<IMeetingScene>
   }
 }
 

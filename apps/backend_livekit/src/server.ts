@@ -10,9 +10,11 @@ if (process.env.LIVEKIT_API_KEY == null || process.env.LIVEKIT_API_SECRET == nul
 const apiKey = process.env.LIVEKIT_API_KEY
 const apiSecret = process.env.LIVEKIT_API_SECRET
 
-async function getAccessToken(roomName: string, userName: string): Promise<string> {
+async function getAccessToken(roomName: string, userName: string, displayName?: string): Promise<string> {
+  const resolvedName = displayName !== undefined && displayName.trim() !== '' ? displayName.trim() : userName
   const at = new AccessToken(apiKey, apiSecret, {
     identity: userName,
+    name: resolvedName,
   })
   at.addGrant({
     roomJoin: true,
@@ -31,27 +33,18 @@ const corsOptions: cors.CorsOptions = {
 
 app.use(cors(corsOptions))
 
-app.get('/', (req, res, next) => {
-  const { roomName, userName } = req.query
+app.get('/', async (req, res) => {
+  const { roomName, userName, displayName } = req.query
 
   if (typeof roomName !== 'string' || typeof userName !== 'string') {
     res.status(400).send('400 Bad Request')
     return
   }
 
-  getAccessToken(roomName, userName)
-    .then((token) => res.json({ token }))
-    .catch(next)
+  const token = await getAccessToken(roomName, userName, typeof displayName === 'string' ? displayName : undefined)
+  res.json({ token })
 })
 
-const server = app.listen(port, () => {
+app.listen(port, () => {
   console.log(`Example app listening on port ${port}`)
 })
-
-function shutdown(): void {
-  server.close(() => process.exit(0))
-  setTimeout(() => process.exit(0), 3000).unref()
-}
-
-process.on('SIGINT', shutdown)
-process.on('SIGTERM', shutdown)

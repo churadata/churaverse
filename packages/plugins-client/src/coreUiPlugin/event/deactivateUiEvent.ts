@@ -17,4 +17,7 @@ declare module 'churaverse-engine-client' {
   export interface CVTitleEventMap {
     deactivateUiEvent: DeactivateUiEvent
   }
+  export interface CVMeetingEventMap {
+    deactivateUiEvent: DeactivateUiEvent
+  }
 }

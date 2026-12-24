@@ -10,4 +10,7 @@ declare module 'churaverse-engine-client' {
   export interface StoreInTitle {
     dataPersistencePlugin: DataPersistencePluginStore
   }
+  export interface StoreInMeeting {
+    dataPersistencePlugin: DataPersistencePluginStore
+  }
 }

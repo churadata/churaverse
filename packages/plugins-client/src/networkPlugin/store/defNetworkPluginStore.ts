@@ -1,4 +1,4 @@
-import type { IMainScene, ITitleScene, Scenes } from 'churaverse-engine-client'
+import type { IMainScene, IMeetingScene, ITitleScene, Scenes } from 'churaverse-engine-client'
 import type { IMessageSender } from '../interface/IMessageSender'
 
 declare module 'churaverse-engine-client' {
@@ -8,6 +8,9 @@ declare module 'churaverse-engine-client' {
 
   export interface StoreInTitle {
     networkPlugin: NetworkPluginStore<ITitleScene>
+  }
+  export interface StoreInMeeting {
+    networkPlugin: NetworkPluginStore<IMeetingScene>
   }
 }
 

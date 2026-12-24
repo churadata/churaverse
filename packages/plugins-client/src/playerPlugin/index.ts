@@ -1,9 +1,10 @@
 import './store/defPlayerPluginStore'
 import './sceneTransitionData/defTitleToMainData'
+import './sceneTransitionData/defTitleToMeetingData'
 
 export type { IPlayerRenderer } from './domain/IPlayerRenderer'
 export { DEFAULT_HP, GRID_WALK_DURATION_MS, isPlayer, Player } from './domain/player'
-export * from './errors/ownPlayerUndefinedError'
+export { OwnPlayerUndefinedError } from './errors/ownPlayerUndefinedError'
 export { PlayerNotExistsInPlayerRepositoryError } from './errors/playerNotExistsInPlayerRepositoryError'
 export { PlayerRendererNotFoundError } from './errors/playerRendererNotFoundError'
 export { PlayerDieEvent } from './event/playerDieEvent'

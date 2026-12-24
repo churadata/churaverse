@@ -5,6 +5,7 @@ import { PlayerColorButtons } from './playerSetting/playerColorButtons'
 import { RenameForm } from './playerSetting/renameForm'
 import '@churaverse/keyboard-plugin-client'
 import '../sceneTransitionData/defTitleToMainData'
+import '../sceneTransitionData/defTitleToMeetingData'
 
 export class PlayerUi {
   private readonly renameForm: RenameForm

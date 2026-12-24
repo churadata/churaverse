@@ -1,4 +1,4 @@
-import { CVEvent, type IMainScene, type ITitleScene, type Scenes } from 'churaverse-engine-client'
+import { CVEvent, type IMainScene, type IMeetingScene, type ITitleScene, type Scenes } from 'churaverse-engine-client'
 import type { ISceneTransitionDataTransporter } from '../interface/ISceneTransitionDataTransporter'
 
 export class WillSceneTransitionEvent<CurrentScene extends Scenes, DestScene extends Scenes> extends CVEvent<Scenes> {
@@ -17,5 +17,8 @@ declare module 'churaverse-engine-client' {
   }
   export interface CVMainEventMap {
     willSceneTransition: WillSceneTransitionEvent<IMainScene, Scenes>
+  }
+  export interface CVMeetingEventMap {
+    willSceneTransition: WillSceneTransitionEvent<IMeetingScene, Scenes>
   }
 }

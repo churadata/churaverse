@@ -38,6 +38,8 @@
   "dependencies": {
     "@churaverse/core-ui-plugin-client": "workspace:*",
     "@churaverse/data-persistence-plugin-client": "workspace:*",
+    "@churaverse/livekit-client": "workspace:*",
+    "@churaverse/text-chat-plugin-client": "workspace:*",
     "@churaverse/player-plugin-client": "workspace:*",
     "@churaverse/transition-plugin-client": "workspace:*",
     "churaverse-engine-client": "workspace:*",

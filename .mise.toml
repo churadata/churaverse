@@ -58,6 +58,10 @@ run = "pnpm exec turbo run typecheck --concurrency=100%"
 description = "Run architecture boundary checks (dependency-cruiser)"
 run = "pnpm check-arch"
 
+[tasks.changeset]
+description = "Record a changeset describing the npm packages you changed"
+run = "pnpm changeset"
+
 [tasks.clean]
 description = "Remove generated build outputs"
 run = "pnpm clean"

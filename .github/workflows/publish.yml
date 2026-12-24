@@ -1,0 +1,85 @@
+name: npm publish
+
+# 公開の手順と初回の設定は README.md の「npm packages」を参照。
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  # 途中で止めると、片方のパッケージだけ公開されることがある
+  group: npm-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.repository == 'churadata/churaverse' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      packages: ${{ steps.prepare.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Read Node version
+        id: node
+        run: echo "version=$(bash scripts/read-node-version.sh)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+          package-manager-cache: false
+      - name: Enable the configured pnpm version
+        run: corepack enable pnpm
+      # スクリプトを動かすとコミット前のフックが登録され、検査ツールの無い CI ではコミットに失敗する
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Update the release PR or list unpublished packages
+        id: prepare
+        run: bash .github/scripts/prepare_npm_release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.packages != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # npm の Trusted Publisher に登録する名前と揃える。違うと公開に失敗する
+    environment: npm-release
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Read Node version
+        id: node
+        run: echo "version=$(bash scripts/read-node-version.sh)" >> "$GITHUB_OUTPUT"
+      # 改ざんされたキャッシュが公開物に混ざらないよう、キャッシュは使わない
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      # Trusted Publishing には npm 11.5.1 以上が必要(Node 22 に付属するのは 10 系)
+      - name: Install npm with Trusted Publishing support
+        run: npm install --global npm@12.2.3
+      - name: Enable the configured pnpm version
+        run: corepack enable pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Publish to npm
+        run: pnpm release
+      - name: Create GitHub Releases
+        run: bash .github/scripts/create_npm_releases.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGES: ${{ needs.prepare.outputs.packages }}

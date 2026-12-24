@@ -29,6 +29,21 @@ The image workflows build `frontend`, `backend` and `backend_livekit` for `linux
 
 The packages must stay public so that the cluster can pull them without credentials.
 
+## npm packages
+
+`npm publish` (`publish.yml`) releases `churaverse-engine-client` and `churaverse-engine-server` from `main`. The `@churaverse/*` workspace packages are not published by this workflow.
+
+1. When you change an engine package, run `mise run changeset`, choose patch, minor or major, and commit the generated `.changeset/*.md` file with your change. Its text goes into the CHANGELOG. Changes that do not need a release do not need a changeset. While the version is `0.x`, use minor for breaking changes, because `^0.1.0` accepts `0.1.x` but not `0.2.0`.
+2. After the change reaches `main`, the workflow opens or updates a release PR from `changeset-release/main` with the new versions and CHANGELOG entries. Because `GITHUB_TOKEN` creates this PR, a maintainer must click "Approve workflows to run" to start the required checks, and again after each update.
+3. Merging the release PR publishes the packages to npm with provenance and creates a tag and a GitHub Release for each one. If publishing fails partway, rerun the failed job. Versions that are already on npm are skipped.
+
+The workflow uses Trusted Publishing, so there is no npm token. It needs this one-time setup:
+
+- In the repository settings, create the `npm-release` environment with deployments restricted to `main`, and enable "Allow GitHub Actions to create and approve pull requests". Create the environment before the first release. GitHub otherwise creates it without the branch restriction.
+- In the settings of both npm packages, add a trusted publisher with owner `churadata`, repository `churaverse`, workflow `publish.yml` and environment `npm-release`, and allow `npm publish`. Do this shortly before the first release, because npm removes a trusted publisher that has not published successfully within two days.
+
+The workflow does not use `changesets/action`, because this repository only allows actions from GitHub and verified creators.
+
 ## Dependency updates and Helm
 
 Dependabot tracks pnpm and GitHub Actions. Only non-draft minor/patch PRs from Dependabot are eligible for automatic merge after `Quality check` succeeds for the same commit. Branch protection still applies.
